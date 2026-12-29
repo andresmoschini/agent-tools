@@ -878,6 +878,14 @@
 
     <div class="sep"></div>
 
+    <!-- Navigation controls -->
+    <div class="group">
+      <button class="seg-btn" id="prevDiagramBtn" title="Previous diagram (← or [)">‹ Prev</button>
+      <button class="seg-btn" id="nextDiagramBtn" title="Next diagram (→ or ])">Next ›</button>
+    </div>
+
+    <div class="sep"></div>
+
     <!-- Zoom controls -->
     <div class="group">
       <button class="seg-btn" id="zoomOutBtn" title="Zoom out (-)">−</button>
@@ -912,7 +920,7 @@
 
     <div class="sep"></div>
 
-    <button class="btn" id="loadMmdBtn" title="Load local .mmd or .txt files">Open files</button>
+    <button class="btn" id="loadMmdBtn" title="Load local .mmd, .md, .markdown, or .txt files">Open files</button>
     <button class="btn" id="exportSvgBtn" title="Download clean SVG of the active diagram">Export SVG</button>
     <button class="btn" id="printBtn" title="Print active diagram">Print</button>
     <button class="btn icon-only" id="themeBtn" title="Toggle light/dark theme (D)">☀</button>
@@ -1006,17 +1014,17 @@
       <span id="statusZoom">100%</span>
     </div>
     <div class="status-right">
-      <span>Drag to pan · Double-click: Fit / Width · Ctrl+Wheel: Zoom · Drop .mmd files to load</span>
+      <span>Drag to pan · Double-click: Fit / Width · Ctrl+Wheel: Zoom · Drop .mmd or .md files to load</span>
     </div>
   </footer>
 </div>
 
-<input type="file" id="mmdFileInput" accept=".mmd,.txt" multiple hidden>
+<input type="file" id="mmdFileInput" accept=".mmd,.md,.markdown,.txt" multiple hidden>
 
 <div class="drop-overlay" id="dropOverlay">
   <div class="drop-box">
-    <h2>Drop your Mermaid files here</h2>
-    <p>Open one or more <code>.mmd</code> or <code>.txt</code> files to preview them locally</p>
+    <h2>Drop your Mermaid or Markdown files here</h2>
+    <p>Open <code>.mmd</code>, <code>.txt</code>, <code>.md</code>, or <code>.markdown</code> files — fenced Mermaid blocks are extracted automatically</p>
   </div>
 </div>
 
@@ -1029,7 +1037,7 @@
     </h3>
     <div class="shortcut-grid">
       <div><kbd>1</kbd> – <kbd>9</kbd></div><div>Jump to diagram by position in the list</div>
-      <div><kbd>←</kbd> / <kbd>→</kbd></div><div>Previous / next diagram</div>
+      <div><kbd>←</kbd> / <kbd>→</kbd> or <kbd>[</kbd> / <kbd>]</kbd></div><div>Previous / next diagram</div>
       <div><kbd>F</kbd> / <kbd>W</kbd> / <kbd>0</kbd></div><div>Fit all / Fit width / 100%</div>
       <div><kbd>+</kbd> / <kbd>−</kbd></div><div>Zoom in / out (centered)</div>
       <div><kbd>/</kbd></div><div>Search text inside the active diagram</div>
@@ -1843,17 +1851,121 @@ stateDiagram-v2
     paneEls[1].style.flex = `1 1 ${100 - state.splitPercent}%`;
   }
 
+  // ==================== MARKDOWN FENCE EXTRACTION ====================
+  function extractMermaidBlocks(markdownText) {
+    const lines = String(markdownText || '').split(/\r?\n/);
+    const blocks = [];
+    let lastHeading = '';
+    let activeFence = null; // { char, len, isMermaid, startLine, title, body }
+    let diagramCount = 0;
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const lineNumber = i + 1;
+
+      if (!activeFence) {
+        const headingMatch = line.match(/^ {0,3}#{1,6}[ \t]+(.+?)(?:[ \t]+#+[ \t]*)?$/);
+        if (headingMatch) {
+          lastHeading = headingMatch[1].trim();
+          continue;
+        }
+
+        const openMatch = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+        if (openMatch) {
+          const fenceRun = openMatch[1];
+          const fenceChar = fenceRun[0];
+          const info = openMatch[2].trim();
+          // Per CommonMark, backtick fence info strings cannot contain backticks.
+          if (fenceChar === '`' && info.includes('`')) continue;
+          const isMermaid = /^mermaid(?:\s|$)/i.test(info);
+          activeFence = {
+            char: fenceChar,
+            len: fenceRun.length,
+            isMermaid,
+            startLine: lineNumber,
+            title: lastHeading,
+            body: [],
+          };
+        }
+        continue;
+      }
+
+      const closeMatch = line.match(/^ {0,3}(`+|~+)[ \t]*$/);
+      if (closeMatch && closeMatch[1][0] === activeFence.char && closeMatch[1].length >= activeFence.len) {
+        if (activeFence.isMermaid) {
+          const code = activeFence.body.join('\n').trim();
+          if (code) {
+            diagramCount++;
+            blocks.push({
+              title: activeFence.title || `Diagram ${diagramCount}`,
+              line: activeFence.startLine,
+              code,
+            });
+          }
+        }
+        activeFence = null;
+        continue;
+      }
+
+      if (activeFence.isMermaid) {
+        activeFence.body.push(line);
+      }
+    }
+
+    return blocks;
+  }
+
   // ==================== FILE LOADING ====================
   async function handleFiles(fileList) {
     const files = Array.from(fileList);
     if (!files.length) return;
     let updated = 0;
     let added = 0;
-    let lastId = null;
+    let emptyMdFiles = 0;
+    let firstNewId = null;
 
     for (const file of files) {
-      const text = (await file.text()).trim();
+      const rawText = await file.text();
       const lower = file.name.toLowerCase();
+
+      if (/\.(md|markdown)$/i.test(file.name)) {
+        const blocks = extractMermaidBlocks(rawText);
+        if (!blocks.length) {
+          emptyMdFiles++;
+          showToast(`No Mermaid blocks found in ${file.name}`);
+          continue;
+        }
+
+        const groupKey = `md-${lower}`;
+        // Remove previous diagrams loaded from the same Markdown file.
+        for (const [id, entry] of Array.from(diagrams.entries())) {
+          if (entry.group === groupKey) diagrams.delete(id);
+        }
+
+        const stem = file.name.replace(/\.(md|markdown)$/i, '');
+        blocks.forEach((block, idx) => {
+          const detected = detectDiagramType(block.code);
+          const id = `${groupKey}-${idx + 1}`;
+          diagrams.set(id, {
+            id,
+            group: groupKey,
+            groupLabel: file.name,
+            title: block.title,
+            badge: detected.badge,
+            badgeClass: detected.badgeClass,
+            filename: `${stem}-${idx + 1}.mmd`,
+            origin: file.name,
+            line: block.line,
+            originalCode: block.code,
+            code: block.code,
+          });
+          if (!firstNewId) firstNewId = id;
+          added++;
+        });
+        continue;
+      }
+
+      const text = rawText.trim();
       const match = Array.from(diagrams.values()).find(
         d => d.group === 'custom' && d.filename.toLowerCase() === lower,
       );
@@ -1864,7 +1976,7 @@ stateDiagram-v2
         match.originalCode = text;
         match.badge = detected.badge;
         match.badgeClass = detected.badgeClass;
-        lastId = match.id;
+        firstNewId = match.id;
         updated++;
       } else {
         const customId = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -1881,14 +1993,26 @@ stateDiagram-v2
           originalCode: text,
           code: text,
         });
-        lastId = customId;
+        if (!firstNewId) firstNewId = customId;
         added++;
       }
     }
 
+    // Ensure pane selections still reference existing diagrams after reloads.
+    const ordered = getOrderedDiagrams();
+    state.panes.forEach(p => {
+      if (!diagrams.has(p.id) && ordered.length) p.id = ordered[0].id;
+    });
+
     renderSidebarAndSelects();
-    if (lastId) selectDiagramInPane(state.activePane, lastId);
-    showToast(`Loaded files: ${updated} updated, ${added} added`);
+    if (firstNewId) selectDiagramInPane(state.activePane, firstNewId);
+    if (updated || added) {
+      const parts = [];
+      if (added) parts.push(`${added} added`);
+      if (updated) parts.push(`${updated} updated`);
+      if (emptyMdFiles) parts.push(`${emptyMdFiles} empty Markdown file(s) skipped`);
+      showToast(`Loaded: ${parts.join(', ')}`);
+    }
   }
 
   // ==================== PANE INTERACTIONS ====================
@@ -2001,6 +2125,10 @@ stateDiagram-v2
     state.sidebarOpen = !state.sidebarOpen;
     $('sidebar').classList.toggle('collapsed', !state.sidebarOpen);
   });
+
+  // Prev / Next toolbar buttons
+  $('prevDiagramBtn').addEventListener('click', () => stepDiagram(-1));
+  $('nextDiagramBtn').addEventListener('click', () => stepDiagram(1));
 
   // Zoom controls
   $('zoomInBtn').addEventListener('click', () => applyZoomAction(p => zoomAtViewportCenter(p, state.panes[p].scale * 1.2)));
@@ -2208,9 +2336,9 @@ stateDiagram-v2
       const ordered = getOrderedDiagrams();
       const target = ordered[Number(e.key) - 1];
       if (target) selectDiagramInPane(state.activePane, target.id);
-    } else if (e.key === 'ArrowRight') {
+    } else if (e.key === 'ArrowRight' || e.key === ']') {
       stepDiagram(1);
-    } else if (e.key === 'ArrowLeft') {
+    } else if (e.key === 'ArrowLeft' || e.key === '[') {
       stepDiagram(-1);
     } else if (k === 'f') { applyZoomAction(p => fitPane(p, 'all')); }
     else if (k === 'w') { applyZoomAction(p => fitPane(p, 'width')); }

@@ -12,7 +12,9 @@ Features:
 - In-diagram text search (`/`, `Enter` / `Shift+Enter`)
 - Live source editor drawer with copy, reset, and `.mmd` download
 - Light and dark themes (`D`)
-- Drag-and-drop or file picker for local `.mmd` and `.txt` files
+- Drag-and-drop or file picker for local `.mmd`, `.txt`, `.md`, and `.markdown` files
+- Automatic extraction of fenced ```` ```mermaid ```` / `~~~mermaid` blocks from Markdown files (uses the nearest preceding heading as title, records `file:line`, groups diagrams by source file, and ignores nested or empty fences)
+- Prev / Next navigation buttons and `ArrowLeft`/`ArrowRight` or `[`/`]` shortcuts
 - Clean SVG export and printing
 
 ## Mermaid runtime (offline-first)
@@ -36,7 +38,7 @@ Standalone copies of `mermaid-viewer.html` (or copies served on static hosts suc
 | Key | Action |
 | --- | --- |
 | `1` – `9` | Jump to diagram by position in the list |
-| `←` / `→` | Previous / next diagram |
+| `←` / `→` or `[` / `]` | Previous / next diagram |
 | `F` / `W` / `0` | Fit all / Fit width / 100% |
 | `+` / `-` | Zoom in / out |
 | `/` | Search inside the active diagram |
