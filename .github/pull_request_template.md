@@ -1,3 +1,5 @@
+<!-- markdownlint-configure-file { "MD041": false } -->
+
 ## Summary
 
 <!-- What changed and why, in 1-3 concise bullets. -->
