@@ -9,7 +9,7 @@ dependencies = []
 
 [project.optional-dependencies]
 epub = [
-    "ebooklib==0.20",
+    "ebooklib==0.21",
     "markdown==3.11.4",
 ]
 print = [
