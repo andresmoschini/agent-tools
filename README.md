@@ -45,7 +45,7 @@ python -m tools.gate check
 ```
 
 Current steps:
-1. `syntax` — compiles every `.py` file with `py_compile` (no syntax errors).
+1. `syntax` — compiles every `.py` file in memory (no syntax errors).
 2. `tests` — runs `unittest` discovery under `tests/`.
 3. `skills` — verifies `SKILL.md` frontmatter and relative `../../tools/` references.
 4. `secrets` — scans repository text files for accidental credentials.

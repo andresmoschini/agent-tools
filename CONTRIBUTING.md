@@ -29,7 +29,7 @@ and local terminal runs).
 
 | Step      | What it checks                                                                 |
 | --------- | ------------------------------------------------------------------------------ |
-| `syntax`  | Compiles every `.py` file with `py_compile`.                                   |
+| `syntax`  | Compiles every `.py` file in memory (no syntax errors).                        |
 | `tests`   | Runs `unittest` discovery under `tests/`.                                      |
 | `skills`  | Verifies `SKILL.md` frontmatter and every relative `../../tools/` reference.   |
 | `secrets` | Scans text files for obvious accidental credentials (private keys, API keys).  |
