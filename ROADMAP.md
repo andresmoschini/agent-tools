@@ -4,20 +4,19 @@ Planned evolution for `agent-tools`, organized by track.
 
 ## 1. Public-readiness & cleanup
 
-- [ ] **Strip project-specific data from viewers** before publishing this repo publicly:
-  - `viewers/diagram-viewer/visor_de_diagramas_invoice_reader.html` and `index.html` still contain `invoice-reader` titles, references, and assumptions.
-  - `viewers/mermaid-viewer/visor_mermaid_invoice_reader.html` still embeds `invoice-reader` / AWS architecture `.mmd` diagrams.
-  - Replace embedded diagrams with small generic sample diagrams and rename files to neutral names (`diagram-viewer.html`, `mermaid-viewer.html`).
+- [x] **Strip project-specific data from viewers** before publishing this repo publicly:
+  - Renamed `viewers/diagram-viewer/visor_de_diagramas_invoice_reader.html` to `viewers/diagram-viewer/diagram-viewer.html` and generalized both it and `viewers/diagram-viewer/index.html` (removed `invoice-reader` and hardcoded cloud catalog assumptions).
+  - Renamed `viewers/mermaid-viewer/visor_mermaid_invoice_reader.html` to `viewers/mermaid-viewer/mermaid-viewer.html`, deleted `viewers/mermaid-viewer/sincronizar-visor.py`, replaced embedded diagrams with three small generic samples, and switched to local-first Mermaid `12.4.1` loading with CDN fallback.
 - [x] **Manage `mermaid` as a pinned `npm` dependency (high priority)** — pinned in `package.json` + `package-lock.json` (with `.nvmrc` and `.npmrc`), resolved via shared `tools/_mermaid.py` (`MD2EPUB_MERMAID_JS` / `MD2PRINT_MERMAID_JS` → repo `node_modules/mermaid/dist/mermaid.min.js` → `None`), with sibling-repo and `_npx` fallback paths removed from `tools/md2epub/md2epub.py` and `tools/md2print/md2print.py`.
 - [x] **Manage Python dependencies with `pyproject.toml` + `uv.lock` (high priority)** — declared optional dependency groups (`[epub]` for `ebooklib`, `markdown`; `[print]` for `markdown-it-py`, `pygments`, `PyMuPDF`) alongside `.python-version` and a committed `uv.lock`, while keeping `tools/gate.py` zero-dependency (Python standard library only). (`[dev]` extras for `ruff`, `mypy`, `pytest` remain tracked under Track 5.)
 - [x] **Externalize personal defaults** in `tools/md2print/md2print.py` — removed `DEFAULT_PRINTER = "Xerox Phaser 3020"`, added optional `~/.md2print.toml` + `MD2PRINT_*` env var + CLI flag resolution falling back to the OS default printer (`-print-to-default`), and removed personal printer / sibling-repo (`monospace-drafts`) references from `skills/markdown-to-print/SKILL.md`.
-- [ ] **Clean up local username paths** in `viewers/mermaid-viewer/README.md` (`docs/guia-exportar-e-imprimir-markdown.md` cleaned and renamed to `docs/markdown-export-and-print-guide.md`).
-- [ ] **Translate legacy Spanish docs and UI strings** to American English (`viewers/`, `tools/md2epub/send_to_kindle.py` user-facing messages, `viewers/mermaid-viewer/README.md`) to match the repository language rule in `AGENTS.md` (`docs/markdown-export-and-print-guide.md` done).
+- [x] **Clean up local username paths** in `viewers/mermaid-viewer/README.md` and `docs/markdown-export-and-print-guide.md` (formerly `docs/guia-exportar-e-imprimir-markdown.md`).
+- [ ] **Translate legacy Spanish docs and UI strings** to American English (`tools/md2epub/send_to_kindle.py` user-facing messages remaining) to match the repository language rule in `AGENTS.md` (`docs/markdown-export-and-print-guide.md`, `viewers/`, and `viewers/mermaid-viewer/README.md` done).
 
 ## 2. Viewers: generalization & new features
 
-- [ ] **Drag-and-drop & file picker** for loading local `.svg`, `.mmd`, and `.html` files without editing the viewer HTML.
-- [ ] **Open a `.md` file with Mermaid diagrams** and browse each fenced ```` ```mermaid ```` block comfortably (sidebar list with heading/context, prev/next keyboard shortcuts, zoom/pan, fit-to-screen, copy source, export SVG/PNG).
+- [ ] **Drag-and-drop & file picker** for loading local `.svg`, `.mmd`, and `.html` files without editing the viewer HTML (`.svg`, `.mmd`, `.md`/`.markdown`, and `.txt` done; `.html` loading not implemented yet).
+- [x] **Open a `.md` file with Mermaid diagrams** and browse each fenced ```` ```mermaid ```` block comfortably (sidebar list with heading/context, prev/next buttons and keyboard shortcuts, zoom/pan, fit-to-screen, copy source, export SVG/PNG).
 - [ ] **URL loading (`?src=...`) & shareable state** for static hosting.
 - [ ] **Publish static viewers online** (GitHub Pages or Cloudflare Pages) with zero backend.
 
@@ -60,5 +59,5 @@ Inspired by the conventions already running across all three sibling repos (`inv
   - `.github/workflows/pages.yml` — deploy generalized static viewers to GitHub Pages.
   - Consider `.github/workflows/release.yml` when packaging `mermaid-check` or CLIs, and `llms.txt` as a lightweight index for AI tools.
 - **Repo-specific checks to add**:
-  - HTML/JS syntax check for standalone viewers (e.g. extract inline `<script>` and run `node --check`).
+  - [x] HTML/JS syntax check for standalone viewers (`viewer_js` in `tools/gate.py` extracts inline `<script>` blocks and runs `node --check`).
   - Smoke test `md2epub.py` and `md2print.py` on a fixture `.md` file (when optional deps are installed).
