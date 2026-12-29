@@ -522,13 +522,6 @@ def main() -> int:
     if arguments.book is None:
         return fail("falta el archivo del libro. Mirá --help.")
 
-    if not arguments.config.exists():
-        print(f"send_to_kindle: no está {arguments.config}\n", file=sys.stderr)
-        print("El archivo se crea una vez, con los valores ya puestos:", file=sys.stderr)
-        print(f"  python {Path(__file__).name} --write-config\n", file=sys.stderr)
-        print("Después se edita a mano y se corre con --dry-run.", file=sys.stderr)
-        return 1
-
     # **The file is checked before the credentials are asked for.** A file Amazon would refuse is a
     # fact about the file, and reporting it does not need a password; the reverse order makes a
     # person set up an app password to be told the extension is wrong.

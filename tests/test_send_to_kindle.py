@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 import importlib.util
+import io
+import os
+import sys
+import tempfile
 import unittest
+from contextlib import redirect_stdout
 from email.message import EmailMessage
 from pathlib import Path
 from unittest import mock
@@ -41,6 +46,39 @@ class SendToKindleTransportTests(unittest.TestCase):
         ssl_server.login.assert_called_once_with("sender@example.com", "secret")
         ssl_server.send_message.assert_called_once_with(msg)
         ssl_cm.__exit__.assert_called_once()
+
+    def test_main_dry_run_works_with_env_vars_without_config_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            epub = tmp_dir / "sample.epub"
+            epub.write_bytes(b"PK\x03\x04dummy-epub-content")
+            missing_config = tmp_dir / "nonexistent.toml"
+
+            env = {
+                "KINDLE_SMTP_HOST": "smtp.example.com",
+                "KINDLE_SMTP_PORT": "587",
+                "KINDLE_SMTP_USER": "sender@example.com",
+                "KINDLE_SMTP_PASSWORD": "abcd1234efgh5678",
+                "KINDLE_ADDRESS": "reader@kindle.com",
+            }
+            argv = [
+                "send_to_kindle.py",
+                str(epub),
+                "--config",
+                str(missing_config),
+                "--dry-run",
+            ]
+            buf = io.StringIO()
+            with (
+                mock.patch.dict(os.environ, env, clear=False),
+                mock.patch.object(sys, "argv", argv),
+                redirect_stdout(buf),
+            ):
+                rc = send_to_kindle.main()
+
+        self.assertEqual(rc, 0)
+        self.assertIn("reader@kindle.com", buf.getvalue())
+        self.assertIn("--dry-run", buf.getvalue())
 
 
 if __name__ == "__main__":
