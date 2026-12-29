@@ -1,0 +1,51 @@
+# Weekly dependency security audits stay outside `tools.gate` because they require the network
+# and answer whether a locked version has a newly published advisory.
+name: Dependency audit
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-audit:
+    name: Python dependency audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          enable-cache: true
+
+      - name: Export locked optional dependencies
+        run: >-
+          uv export --locked --all-extras --no-dev --no-emit-project --format requirements.txt
+          --output-file requirements-audit.txt
+
+      - name: Audit Python dependencies
+        run: uvx pip-audit==2.10.1 --requirement requirements-audit.txt
+
+  node-audit:
+    name: Node dependency audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Audit Node lockfile
+        run: npm audit --audit-level=moderate
