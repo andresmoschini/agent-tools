@@ -57,6 +57,28 @@ class GateSmokeTests(unittest.TestCase):
             self.assertTrue(any("missing.py" in e for e in errors))
             self.assertTrue(any("scripts/old.py" in e for e in errors))
 
+    def test_secrets_check_scans_yaml_and_extensionless_hooks(self) -> None:
+        fake_aws = "AKIA" + "1234567890ABCDEF"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".github" / "workflows").mkdir(parents=True)
+            (root / ".githooks").mkdir()
+            (root / ".github" / "workflows" / "ci.yml").write_text(
+                f"env:\n  KEY: {fake_aws}\n",
+                encoding="utf-8",
+            )
+            (root / ".githooks" / "pre-commit").write_text(
+                f"#!/bin/sh\necho {fake_aws}\n",
+                encoding="utf-8",
+            )
+            (root / "binary").write_bytes(b"\x00\x01\x02" + fake_aws.encode("ascii"))
+
+            errors = gate.check_secrets(root)
+
+            self.assertEqual(len(errors), 2)
+            self.assertTrue(any("ci.yml" in e for e in errors))
+            self.assertTrue(any("pre-commit" in e for e in errors))
+
 
 if __name__ == "__main__":
     unittest.main()

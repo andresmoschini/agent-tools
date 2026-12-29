@@ -27,7 +27,43 @@ SECRET_PATTERNS = (
     ("openai_key", re.compile(r"\bsk-[A-Za-z0-9]{20,}\b")),
 )
 
-TEXT_SUFFIXES = {".py", ".mjs", ".js", ".md", ".css", ".html", ".toml", ".json", ".txt"}
+TEXT_SUFFIXES = {
+    ".bat",
+    ".cfg",
+    ".cmd",
+    ".css",
+    ".env",
+    ".html",
+    ".ini",
+    ".js",
+    ".json",
+    ".jsonc",
+    ".md",
+    ".mjs",
+    ".mmd",
+    ".ps1",
+    ".py",
+    ".sh",
+    ".svg",
+    ".toml",
+    ".txt",
+    ".yaml",
+    ".yml",
+}
+
+
+def _is_scannable_text(path: Path) -> bool:
+    suffix = path.suffix.lower()
+    if suffix in TEXT_SUFFIXES:
+        return True
+    if suffix != "":
+        return False
+    # Scan extensionless text files (e.g. .githooks/*, LICENSE, Makefile), skipping binaries.
+    try:
+        sample = path.read_bytes()[:4096]
+    except OSError:
+        return False
+    return b"\x00" not in sample
 
 
 def iter_files(root: Path = ROOT) -> list[Path]:
@@ -105,7 +141,7 @@ def check_skills(root: Path = ROOT) -> list[str]:
 def check_secrets(root: Path = ROOT) -> list[str]:
     errors: list[str] = []
     for path in iter_files(root):
-        if path.suffix.lower() not in TEXT_SUFFIXES:
+        if not _is_scannable_text(path):
             continue
         if path == Path(__file__).resolve():
             continue
