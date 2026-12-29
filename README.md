@@ -15,7 +15,7 @@ tools/
   mermaid-check/         # Mermaid diagram validator for Markdown docs (WIP extraction)
 viewers/
   diagram-viewer/        # Standalone SVG diagram viewer (+ printable A4 sheet)
-  mermaid-viewer/        # Standalone Mermaid diagram viewer (+ .mmd sync script)
+  mermaid-viewer/        # Standalone Mermaid diagram viewer
 docs/
   markdown-export-and-print-guide.md
 tests/

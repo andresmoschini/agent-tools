@@ -1,48 +1,47 @@
-# Diagramas Mermaid (copia imprimible)
+# Mermaid Viewer
 
-Copia independiente de los 8 diagramas Mermaid versionados en el repositorio
-`invoice-reader`, tomada de `main` el 2026-12-10. Cada `.mmd` contiene el bloque tal como está
-en el documento de origen, sin el cerco de Markdown.
+Self-contained HTML viewer (`mermaid-viewer.html`) for previewing, searching, editing, and comparing Mermaid diagrams with zero backend server.
 
-| Archivo | Título | Origen | Línea |
-|---|---|---|---|
-| `01-readme-pipeline-end-to-end.mmd` | README — pipeline end to end | `C:/Users/amoschini/projects/invoice-reader/README.md` | 336 |
-| `02-design-package-dependencies.mmd` | Design — package dependency graph | `C:/Users/amoschini/projects/invoice-reader/docs/design.md` | 41 |
-| `03-design-cli-stage-flow.mmd` | Design — CLI stage flow | `C:/Users/amoschini/projects/invoice-reader/docs/design.md` | 266 |
-| `04-design-process-sequence.mmd` | Design — process sequence | `C:/Users/amoschini/projects/invoice-reader/docs/design.md` | 353 |
-| `05-design-inspect-extract-evaluate-sequence.mmd` | Design — inspect / extract / evaluate sequence | `C:/Users/amoschini/projects/invoice-reader/docs/design.md` | 430 |
-| `06-design-exit-codes.mmd` | Design — exit codes | `C:/Users/amoschini/projects/invoice-reader/docs/design.md` | 595 |
-| `07-design-contracts-classes.mmd` | Design — data contract classes | `C:/Users/amoschini/projects/invoice-reader/docs/design.md` | 841 |
-| `08-workflow-issue-lifecycle.mmd` | Workflow — issue lifecycle | `C:/Users/amoschini/projects/invoice-reader/docs/workflow.md` | 41 |
+## Usage
 
-Para validar que las copias siguen coincidiendo con el código:
+Open [mermaid-viewer.html](mermaid-viewer.html) directly in a modern browser (double-click or `file://` URL). It ships with three small sample diagrams (a flowchart, a sequence diagram, and a state diagram) so it works immediately.
+
+Features:
+- Zoom and pan (`Ctrl+Wheel` zooms at the cursor, or toggle `Wheel: Zoom`), Fit, Width, and 100% presets
+- Side-by-side Compare mode with optional synchronized zoom and scrolling
+- In-diagram text search (`/`, `Enter` / `Shift+Enter`)
+- Live source editor drawer with copy, reset, and `.mmd` download
+- Light and dark themes (`D`)
+- Drag-and-drop or file picker for local `.mmd` and `.txt` files
+- Clean SVG export and printing
+
+## Mermaid runtime (offline-first)
+
+`mermaid-viewer.html` loads the pinned Mermaid bundle (`12.4.1`, matching `package.json`) with local-first fallback:
+
+1. `../../node_modules/mermaid/dist/mermaid.min.js` (used offline when installed from the repository root)
+2. `https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.min.js`
+3. `https://unpkg.com/mermaid@12.4.1/dist/mermaid.min.js`
+
+To enable offline loading from this repository, run from the repo root:
 
 ```sh
-uv run --locked python -m tools.mermaid
+npm ci
 ```
 
-Para regenerarlas, volver a extraer cada bloque desde los archivos de origen.
+Standalone copies of `mermaid-viewer.html` (or copies served on static hosts such as GitHub Pages) automatically fall back to the pinned CDN URLs. If all sources fail, the viewer displays an offline card so you can still inspect and copy diagram source code.
 
-## Juego 2026-12-11 — estado actual @ `5793330`
+## Keyboard shortcuts
 
-Segunda generación: arquitectura AWS corregida y comportamiento actual del
-sistema tras las refactorizaciones #220/#237/#238/#242/#244–#248. El documento
-compañero es `aws-architecture-invoice-reader-2026-12-11.md`.
-
-| Archivo | Qué muestra |
-|---|---|
-| `aws-architecture-invoice-reader-2026-12-11.mmd` | AWS por capas: colas `inspect`/`submit` separadas, SFN solo para la espera ya paga, DLQ vs cola de revisión |
-| `aws-idempotency-sequence-invoice-reader-2026-12-11.mmd` | Secuencia `inspect -> intent -> submit -> persistir job_name -> collect -> evaluate` con aislamiento por documento |
-| `aws-job-state-lifecycle-invoice-reader-2026-12-11.mmd` | Ciclo de vida del registro DynamoDB y su equivalencia con artefactos locales |
-| `current-local-architecture-invoice-reader-2026-12-11.mmd` | Sistema actual en local: paquetes, puertos y composition roots (sin AWS) |
-| `current-batch-run-sequence-invoice-reader-2026-12-11.mmd` | `tools/batch_run.py` real: lock, intent previo al pago, aislamiento, timings reconstruidos |
-
-Las versiones del 2026-12-10 (`aws-*-2026-12-10.mmd`) se conservan como
-historia; no usarlas para decidir: mezclaban las colas de inspect/submit y
-reencolaban timeouts de collect hacia submit.
-
-El visor abre el juego 2026-12-11 por defecto (paneles iniciales, presets y
-teclas A/S). Tras editar un `.mmd` de AWS o de «actual», correr
-`python sincronizar-visor.py` en esta carpeta para re-embeberlo; el script no
-toca los bloques del repositorio (`01`–`08`), que se regeneran desde
-`invoice-reader`.
+| Key | Action |
+| --- | --- |
+| `1` – `9` | Jump to diagram by position in the list |
+| `←` / `→` | Previous / next diagram |
+| `F` / `W` / `0` | Fit all / Fit width / 100% |
+| `+` / `-` | Zoom in / out |
+| `/` | Search inside the active diagram |
+| `C` | Toggle side-by-side Compare mode |
+| `N` | Toggle Info / Source drawer |
+| `B` | Toggle left sidebar |
+| `D` | Toggle light / dark theme |
+| `?` | Open keyboard shortcuts help |
