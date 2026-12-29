@@ -967,7 +967,7 @@ def main() -> int:
 
     markdown_text = read_markdown(source)
     title = arguments.title or first_heading(markdown_text) or source.stem
-    description = arguments.description or (str(source) if source.name != "README.md" else None)
+    description = arguments.description or (source.name if source.name != "README.md" else None)
 
     try:
         report = build(source, destination, title, arguments.author, arguments.language,
