@@ -17,7 +17,7 @@ python <skill>/../../tools/md2print/md2print.py DRAFT.md --open
 python <skill>/../../tools/md2print/md2print.py DRAFT.md --print
 ```
 
-When the skill is symlinked/junctioned from `agent-tools/skills/markdown-to-print/`, `<skill>/../../tools/md2print/` resolves directly to the repository's `tools/md2print/` directory. If copied elsewhere, set `AGENT_TOOLS_ROOT` to your `agent-tools` clone and run `$AGENT_TOOLS_ROOT/tools/md2print/md2print.py`.
+When the skill is symlinked/junctioned from `agent-tools/skills/markdown-to-print/`, resolve `<skill>` to its real target first (on Windows, `..` collapses lexically before following a junction, so resolve `(Get-Item <skill>).Target` / `realpath <skill>` before appending `/../../tools/md2print/`). If copied elsewhere, set `AGENT_TOOLS_ROOT` to your `agent-tools` clone and run `$AGENT_TOOLS_ROOT/tools/md2print/md2print.py`.
 
 | Flag | Default | What it does |
 | ---- | ------- | ------------ |

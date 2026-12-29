@@ -26,7 +26,7 @@ tests/
 
 Generators live under `tools/` so they can be run as normal CLIs, tested independently, and evolved without duplicating code inside skill folders. Each skill points to `../../tools/<tool>/` relative to its own directory.
 
-When you link a skill into your agent's global skills folder using a symlink or junction (recommended), `<skill>/../../tools/...` resolves back to this repository automatically:
+When you link a skill into your agent's global skills folder using a symlink or junction (recommended), resolve the link target before traversing `../../tools/...` (on Windows, Win32 collapses `..` lexically before following a junction, so `<junction>\..\..\tools\...` fails unless you resolve the target first with `(Get-Item <skill>).Target` or `Path(<skill>).resolve()`):
 
 ```powershell
 # Example on Windows (run as admin or with Developer Mode enabled)

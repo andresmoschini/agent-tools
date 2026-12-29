@@ -25,7 +25,7 @@ python <skill>/../../tools/md2epub/md2epub.py doc.md out.epub \
     --verify --deep
 ```
 
-When the skill is symlinked/junctioned from `agent-tools/skills/markdown-to-epub/`, `<skill>/../../tools/md2epub/` resolves directly to the repository's `tools/md2epub/` directory. If copied elsewhere, set `AGENT_TOOLS_ROOT` to your `agent-tools` clone and run `$AGENT_TOOLS_ROOT/tools/md2epub/...`.
+When the skill is symlinked/junctioned from `agent-tools/skills/markdown-to-epub/`, resolve `<skill>` to its real target first (on Windows, `..` collapses lexically before following a junction, so resolve `(Get-Item <skill>).Target` / `realpath <skill>` before appending `/../../tools/md2epub/`). If copied elsewhere, set `AGENT_TOOLS_ROOT` to your `agent-tools` clone and run `$AGENT_TOOLS_ROOT/tools/md2epub/...`.
 
 `md2kindle.py` wraps both `md2epub.py --verify` and `send_to_kindle.py` in one command: it
 auto-detects `--lang es|en`, builds into `%TEMP%\md2kindle\` (pass `--keep` to save beside the `.md`
