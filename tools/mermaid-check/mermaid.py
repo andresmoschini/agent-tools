@@ -29,7 +29,8 @@ from typing import TYPE_CHECKING, cast
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-ROOT = Path(__file__).resolve().parent.parent
+TOOL_DIR = Path(__file__).resolve().parent
+ROOT = TOOL_DIR.parent.parent
 CORE = ROOT / "packages" / "invoice-reader-core" / "src" / "invoice_reader_core"
 PACKAGES: dict[str, Path] = {
     "invoice_reader": ROOT / "src" / "invoice_reader",
@@ -45,7 +46,7 @@ PACKAGES: dict[str, Path] = {
     ),
 }
 PROMPTS = PACKAGES["invoice_reader_gemini"] / "prompts"
-HELPER = ROOT / "tools" / "mermaid_parse.mjs"
+HELPER = TOOL_DIR / "mermaid_parse.mjs"
 
 _FENCE_START = "```mermaid"
 _FENCE_END = "```"
