@@ -5,15 +5,16 @@ until resolved).
 
 ## Prerequisites
 
-- **Python** 3.12+ (pinned to `3.13` in `.python-version`) for `tools/gate.py` and the Python CLIs.
-- **Node.js** 22.12+ (pinned to `24` in `.nvmrc`) for the `viewer_js` gate check (`node --check`)
-  and `npm` to install the pinned `mermaid` bundle (`package.json` + `package-lock.json`).
+- **Python** 3.12+ (pinned to `3.13` in `.python-version`) and **`uv`** for `tools/gate.py` and the
+  Python CLIs.
+- **Node.js** 22.12+ (pinned to `24` in `.nvmrc`) and `npm` for Node gate tooling (`prettier`,
+  `markdownlint-cli2`, `editorconfig-checker`, `cspell`, `commitlint`), the `viewer_js` check
+  (`node --check`), and the pinned `mermaid` bundle (`package.json` + `package-lock.json`).
 - **Git** with POSIX `sh` support for `.githooks/`.
 - Optional (only for specific tools):
-  - **`uv`** to install optional Python extras declared in `pyproject.toml` and locked in `uv.lock`:
-    - `epub`: `ebooklib` and `markdown` for `tools/md2epub/`
-    - `print`: `markdown-it-py`, `pygments`, and `PyMuPDF` for `tools/md2print/` (and Mermaid PNG
-      rendering in `tools/md2epub/`)
+  - `epub` extra (`ebooklib`, `markdown`) for `tools/md2epub/`
+  - `print` extra (`markdown-it-py`, `pygments`, `PyMuPDF`) for `tools/md2print/` (and Mermaid PNG
+    rendering in `tools/md2epub/`)
   - Headless Chrome/Edge (plus `SumatraPDF` on Windows for `--print` / `--open`).
 
 ## Setup
@@ -25,60 +26,71 @@ do this automatically when starting an agent session):
 git config --local core.hooksPath .githooks
 ```
 
-The quality gate (`tools/gate.py`) requires zero external packages. To install optional tool
-dependencies from the lockfiles:
+Install the locked Python and Node tooling in one step:
 
 ```sh
-# Install Python extras (pick epub, print, or --all-extras)
-uv sync --locked --extra epub
-uv sync --locked --extra print
-uv sync --locked --all-extras
-
-# Install the pinned mermaid.min.js bundle for offline diagram rendering
-npm ci
+uv run --locked python -m tools.gate setup
 ```
 
-Without `uv`, you can install an extra directly with `pip` (for example,
-`pip install ".[epub]"` or `pip install ".[print]"`).
+`setup` runs `uv sync --locked --all-extras` and `npm ci --no-audit --no-fund`, then writes a
+`package-lock.json` fingerprint under `node_modules/` so stale installs are caught before checks
+run.
 
 ## The quality gate
 
-`python -m tools.gate check` is the single definition of green (used by `.githooks/pre-commit`, CI,
-and local terminal runs).
+`uv run --locked python -m tools.gate check` is the single definition of green (used by
+`.githooks/pre-commit`, CI, and local terminal runs).
 
-| Step        | What it checks                                                                 |
-| ----------- | ------------------------------------------------------------------------------ |
-| `syntax`    | Compiles every `.py` file in memory (no syntax errors).                        |
-| `viewer_js` | Checks inline JavaScript `<script>` blocks in HTML files with `node --check`.  |
-| `tests`     | Runs `unittest` discovery under `tests/`.                                      |
-| `skills`    | Verifies `SKILL.md` frontmatter and every relative `../../tools/` reference.   |
-| `secrets`   | Scans text files for obvious accidental credentials (private keys, API keys).  |
+| Step           | What it checks                                                                 |
+| -------------- | ------------------------------------------------------------------------------ |
+| `lock`         | Confirms `uv.lock` matches `pyproject.toml` (`uv lock --check`).               |
+| `eol`          | Checks working-tree LF endings (except `.bat`, `.cmd`, `.ps1` CRLF scripts).   |
+| `hooks`        | Verifies `.githooks/*` are executable POSIX `sh` scripts with no conflicts.    |
+| `hygiene`      | Refuses tracked `.env` and personal/local config files.                        |
+| `skills`       | Verifies `SKILL.md` frontmatter and every relative `../../tools/` reference.   |
+| `secrets`      | Scans text files for obvious accidental credentials (private keys, API keys).  |
+| `viewer_js`    | Checks inline JavaScript `<script>` blocks in HTML files with `node --check`.  |
+| `fmt`          | Checks Python formatting with `ruff format --check`.                           |
+| `lint`         | Lints Python files with `ruff check`.                                          |
+| `types`        | Type-checks Python files with `mypy`.                                          |
+| `prettier`     | Checks formatting for Markdown, HTML, CSS, JS, JSON, and YAML with `prettier`. |
+| `markdownlint` | Lints Markdown structure with `markdownlint-cli2`.                             |
+| `editorconfig` | Checks `.editorconfig` rules across files with `editorconfig-checker`.         |
+| `cspell`       | Checks American English spelling with `cspell`.                                |
+| `test`         | Runs `pytest` with branch coverage reporting.                                  |
 
-Run a focused subset while iterating:
+Other gate commands:
 
 ```sh
-python -m tools.gate check syntax tests
+# Run a focused subset while iterating (does not replace the full gate)
+uv run --locked python -m tools.gate check eol fmt lint test
+
+# Apply automatic fixes in order
+uv run --locked python -m tools.gate fix
+
+# Apply fixes, then run the full check
+uv run --locked python -m tools.gate verify
 ```
 
-`tools/gate.py` uses the Python standard library only. Planned gate expansions are listed in
-`ROADMAP.md`.
+`tools/gate.py` and `tools/checks.py` use the Python standard library only. Planned gate expansions
+are listed in `ROADMAP.md`.
 
 ## Dependency policy
 
-Ask the maintainer before adding any Python or npm dependency. When dependencies are introduced,
-pin exact versions with a lockfile.
+Ask the maintainer before adding any Python or npm dependency. When dependencies are introduced, pin
+exact versions with a lockfile. Updates follow Renovate's 7-day `minimumReleaseAge` policy.
 
 ## The hooks
 
 - `.githooks/pre-commit` — refuses in-progress merge commits on working branches, then runs
-  `python -m tools.gate check`.
-  - *Known limitation:* checks the working tree rather than the staged snapshot.
+  `uv run --locked python -m tools.gate check`.
+  - _Known limitation:_ checks the working tree rather than the staged snapshot.
 - `.githooks/pre-merge-commit` — refuses merge commits on working branches (`main` is exempt).
 - `.githooks/commit-msg` — stamps the originating agent session trailer (when available) and checks
-  the subject against Conventional Commits (zero Node dependency; `commitlint` is planned in
-  `ROADMAP.md`).
+  the message with `commitlint` using `commitlint.config.mjs`.
 
 Session startup hooks live in:
+
 - `.agents/hooks.json` (Antigravity)
 - `.claude/settings.json` (Claude Code)
 - `.opencode/plugins/install-git-hooks.js` and `.opencode/plugins/session-trailer.js` (OpenCode)
