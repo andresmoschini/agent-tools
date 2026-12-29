@@ -1,22 +1,20 @@
-"""Validate the Mermaid diagrams in the repository's Markdown.
+"""Validate fenced Mermaid diagrams in Markdown files.
 
-The syntax check is the real parser: ``tools/mermaid_parse.mjs`` loads ``mermaid`` and ``jsdom``
-and parses each fenced block, so a diagram that GitHub would refuse to render fails here too.
-
-The freshness check answers the other half of "correct": a diagram can parse and still describe a
-module that was renamed, a dependency that was removed, or a prompt version that no longer exists.
-It compares the module-dependency flowchart with the imports in every workspace package and checks
-every module path a diagram names against the tree.
+Syntax checks run ``mermaid_parse.mjs`` with Node (requires ``mermaid`` and ``jsdom`` installed
+in ``node_modules``). Optional module-graph freshness checks compare a flowchart naming
+``__main__.py`` against Python imports in packages supplied via ``--package NAME=PATH``.
 
 Usage::
 
-    uv run --locked python -m tools.mermaid
+    python tools/mermaid-check/mermaid.py [PATH ...]
+    python tools/mermaid-check/mermaid.py --package my_pkg=src/my_pkg docs/architecture.md
 
-Exit codes: 0 when every block parses and the diagrams match the code, 1 otherwise.
+Exit codes: 0 when every checked diagram passes, 1 when any issue is found, 2 on bad CLI usage.
 """
 
 from __future__ import annotations
 
+import argparse
 import ast
 import json
 import re
@@ -27,25 +25,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
 TOOL_DIR = Path(__file__).resolve().parent
-ROOT = TOOL_DIR.parent.parent
-CORE = ROOT / "packages" / "invoice-reader-core" / "src" / "invoice_reader_core"
-PACKAGES: dict[str, Path] = {
-    "invoice_reader": ROOT / "src" / "invoice_reader",
-    "invoice_reader_core": CORE,
-    "invoice_reader_gemini": (
-        ROOT / "packages" / "invoice-reader-gemini" / "src" / "invoice_reader_gemini"
-    ),
-    "invoice_reader_inspect": (
-        ROOT / "packages" / "invoice-reader-inspect" / "src" / "invoice_reader_inspect"
-    ),
-    "invoice_reader_openai": (
-        ROOT / "packages" / "invoice-reader-openai" / "src" / "invoice_reader_openai"
-    ),
-}
-PROMPTS = PACKAGES["invoice_reader_gemini"] / "prompts"
 HELPER = TOOL_DIR / "mermaid_parse.mjs"
 
 _FENCE_START = "```mermaid"
@@ -62,14 +44,6 @@ _PARTICIPANT_RE = re.compile(
     re.MULTILINE,
 )
 _PARENTHESIZED_MODULE_RE = re.compile(r"\(([\w./-]+\.py)\)")
-_PROMPT_RE = re.compile(r"\bextraction-v\d+\.txt\b")
-_MODULE_PREFIXES: dict[str, str] = {
-    "src/invoice_reader/": "invoice_reader/",
-    "packages/invoice-reader-core/src/invoice_reader_core/": "invoice_reader_core/",
-    "packages/invoice-reader-gemini/src/invoice_reader_gemini/": "invoice_reader_gemini/",
-    "packages/invoice-reader-inspect/src/invoice_reader_inspect/": "invoice_reader_inspect/",
-    "packages/invoice-reader-openai/src/invoice_reader_openai/": "invoice_reader_openai/",
-}
 
 
 @dataclass(frozen=True)
@@ -81,13 +55,16 @@ class Block:
     code: str
 
 
-def _relative(path: Path) -> str:
-    """Return a repository-relative POSIX path for reporting."""
-    return path.relative_to(ROOT).as_posix()
+def _relative(path: Path, root: Path) -> str:
+    """Return a repository-relative POSIX path when possible."""
+    try:
+        return path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return path.as_posix()
 
 
-def _blocks_in(path: Path) -> list[Block]:
-    """Return every Mermaid block in one Markdown file."""
+def blocks_in(path: Path) -> list[Block]:
+    """Return every fenced Mermaid block in one Markdown file."""
     blocks: list[Block] = []
     start: int | None = None
     code: list[str] = []
@@ -104,54 +81,92 @@ def _blocks_in(path: Path) -> list[Block]:
     return blocks
 
 
-def discover() -> list[Block]:
-    """Return every Mermaid block in the tracked Markdown files."""
-    completed = subprocess.run(
-        ["git", "ls-files", "--", "*.md"],
-        cwd=ROOT,
-        capture_output=True,
-        encoding="utf-8",
-        check=False,
-    )
-    if completed.returncode != 0:
-        raise SystemExit(f"git ls-files failed: {completed.stderr.strip()}")
-    return [
-        block for name in completed.stdout.splitlines() if name for block in _blocks_in(ROOT / name)
-    ]
+def discover(root: Path, paths: Sequence[str] = ()) -> list[Block]:
+    """Return Mermaid blocks from explicit paths or tracked Markdown files under ``root``."""
+    markdown_files: list[Path] = []
+    if paths:
+        for raw in paths:
+            candidate = Path(raw)
+            resolved = candidate if candidate.is_absolute() else root / candidate
+            if resolved.is_dir():
+                markdown_files.extend(sorted(resolved.rglob("*.md")))
+            elif resolved.is_file():
+                markdown_files.append(resolved)
+    else:
+        completed = subprocess.run(
+            ["git", "ls-files", "--", "*.md"],
+            cwd=root,
+            capture_output=True,
+            encoding="utf-8",
+            check=False,
+        )
+        if completed.returncode != 0:
+            raise SystemExit(f"git ls-files failed: {completed.stderr.strip()}")
+        markdown_files = [root / name for name in completed.stdout.splitlines() if name]
+
+    return [block for md in markdown_files for block in blocks_in(md)]
 
 
-def _modules() -> dict[str, Path]:
+def parse_package_specs(specs: Sequence[str], root: Path) -> dict[str, Path]:
+    """Parse repeatable ``NAME=PATH`` arguments into resolved package roots."""
+    packages: dict[str, Path] = {}
+    for spec in specs:
+        name, sep, raw_path = spec.partition("=")
+        name = name.strip()
+        raw_path = raw_path.strip()
+        if not sep or not name or not raw_path:
+            raise ValueError(f"invalid --package value {spec!r}; expected NAME=PATH")
+        path = Path(raw_path)
+        packages[name] = path if path.is_absolute() else root / path
+    return packages
+
+
+def _module_prefixes(packages: Mapping[str, Path], root: Path) -> dict[str, str]:
+    """Map relative package directory paths to their ``package/`` key prefixes."""
+    prefixes: dict[str, str] = {}
+    for package, pkg_root in packages.items():
+        try:
+            rel = pkg_root.resolve().relative_to(root.resolve()).as_posix().rstrip("/")
+        except ValueError:
+            continue
+        if rel:
+            prefixes[f"{rel}/"] = f"{package}/"
+    return prefixes
+
+
+def _modules(packages: Mapping[str, Path]) -> dict[str, Path]:
     """Return every Python module in every package, keyed by ``package/relative/path.py``."""
     return {
-        f"{package}/{path.relative_to(root).as_posix()}": path
-        for package, root in PACKAGES.items()
-        for path in root.rglob("*.py")
+        f"{package}/{path.relative_to(pkg_root).as_posix()}": path
+        for package, pkg_root in packages.items()
+        if pkg_root.is_dir()
+        for path in sorted(pkg_root.rglob("*.py"))
     }
 
 
-def _normalize_module(candidate: str) -> str:
+def _normalize_module(candidate: str, prefixes: Mapping[str, str]) -> str:
     """Map a repository, package, or ``src`` path to its ``package/module.py`` key."""
-    for prefix, package in _MODULE_PREFIXES.items():
+    for prefix, package in prefixes.items():
         if candidate.startswith(prefix):
             return f"{package}{candidate.removeprefix(prefix)}"
     return candidate
 
 
-def _module_from_label(label: str) -> str | None:
-    """Return the module a Mermaid node label names, or None when it names none."""
+def _module_from_label(label: str, prefixes: Mapping[str, str]) -> str | None:
+    """Return the module a Mermaid node label names, or ``None`` when it names none."""
     text = label.strip()
     if text.startswith('"') and text.endswith('"'):
         text = text[1:-1]
     text = text.replace("\\n", "\n")
     first = text.splitlines()[0].strip()
     if first.endswith("/"):
-        return _normalize_module(f"{first}__init__.py")
+        return _normalize_module(f"{first}__init__.py", prefixes)
     match = re.search(r"[\w./-]+\.py", first)
-    return _normalize_module(match.group(0)) if match is not None else None
+    return _normalize_module(match.group(0), prefixes) if match is not None else None
 
 
 class _ImportCollector(ast.NodeVisitor):
-    """Collect runtime ``from`` imports, leaving out a ``TYPE_CHECKING`` branch."""
+    """Collect runtime ``from`` imports, leaving out ``TYPE_CHECKING`` branches."""
 
     def __init__(self) -> None:
         self.imports: list[ast.ImportFrom] = []
@@ -169,8 +184,8 @@ class _ImportCollector(ast.NodeVisitor):
         self.imports.append(node)
 
 
-def _imports(module: str, modules: dict[str, Path]) -> set[str]:
-    """Return the workspace modules one module imports at runtime."""
+def _imports(module: str, modules: Mapping[str, Path], packages: Mapping[str, Path]) -> set[str]:
+    """Return the configured package modules that ``module`` imports at runtime."""
     tree = ast.parse(modules[module].read_text(encoding="utf-8"))
     collector = _ImportCollector()
     collector.visit(tree)
@@ -178,7 +193,7 @@ def _imports(module: str, modules: dict[str, Path]) -> set[str]:
     for node in collector.imports:
         if node.level != 0 or node.module is None:
             continue
-        for package in PACKAGES:
+        for package in packages:
             if node.module == package:
                 suffix = ""
             elif node.module.startswith(f"{package}."):
@@ -194,26 +209,24 @@ def _imports(module: str, modules: dict[str, Path]) -> set[str]:
     return found
 
 
-def _syntax_issues(blocks: Sequence[Block]) -> list[str]:
-    """Parse every block with Mermaid and return the failures."""
+def syntax_issues(blocks: Sequence[Block], root: Path) -> list[str]:
+    """Parse every block with Mermaid via Node and return any failures."""
     if (
-        not (ROOT / "node_modules" / "mermaid").is_dir()
-        or not (ROOT / "node_modules" / "jsdom").is_dir()
+        not (root / "node_modules" / "mermaid").is_dir()
+        or not (root / "node_modules" / "jsdom").is_dir()
     ):
-        missing = (
-            "mermaid and jsdom are not installed; run `uv run --locked python -m tools.gate setup`"
-        )
-        return [missing]
+        return ["mermaid and jsdom are required in node_modules for syntax checking"]
     node = shutil.which("node")
     if node is None:
-        return ["node is not on PATH; run `uv run --locked python -m tools.gate setup`"]
+        return ["node executable not found on PATH"]
 
     payload = [
-        {"path": _relative(block.path), "line": block.line, "code": block.code} for block in blocks
+        {"path": _relative(block.path, root), "line": block.line, "code": block.code}
+        for block in blocks
     ]
     completed = subprocess.run(
         [node, str(HELPER)],
-        cwd=ROOT,
+        cwd=root,
         input=json.dumps(payload),
         capture_output=True,
         encoding="utf-8",
@@ -232,14 +245,20 @@ def _syntax_issues(blocks: Sequence[Block]) -> list[str]:
     return issues
 
 
-def _module_graph_issues(block: Block, modules: dict[str, Path]) -> list[str]:
-    """Compare one module-dependency flowchart with the package's real imports."""
-    location = f"{_relative(block.path)}:{block.line}"
+def module_graph_issues(
+    block: Block,
+    modules: Mapping[str, Path],
+    packages: Mapping[str, Path],
+    root: Path,
+) -> list[str]:
+    """Compare one module-dependency flowchart with the packages' real imports."""
+    prefixes = _module_prefixes(packages, root)
+    location = f"{_relative(block.path, root)}:{block.line}"
     issues: list[str] = []
 
     node_modules: dict[str, str] = {}
     for match in _NODE_RE.finditer(block.code):
-        candidate = _module_from_label(match.group("label"))
+        candidate = _module_from_label(match.group("label"), prefixes)
         if candidate is None:
             continue
         if candidate not in modules:
@@ -262,7 +281,9 @@ def _module_graph_issues(block: Block, modules: dict[str, Path]) -> list[str]:
         for source, target in _EDGE_RE.findall(block.code)
         if source in node_modules and target in node_modules
     }
-    actual_edges = {(module, target) for module in modules for target in _imports(module, modules)}
+    actual_edges = {
+        (module, target) for module in modules for target in _imports(module, modules, packages)
+    }
     for source, target in sorted(actual_edges - diagram_edges):
         issues.append(f"{location}: import {source} -> {target} is missing from the diagram")
     for source, target in sorted(diagram_edges - actual_edges):
@@ -270,32 +291,33 @@ def _module_graph_issues(block: Block, modules: dict[str, Path]) -> list[str]:
     return issues
 
 
-def _freshness_issues(blocks: Sequence[Block], modules: dict[str, Path]) -> list[str]:
-    """Return the paths and edges a diagram names that the tree no longer has."""
+def freshness_issues(
+    blocks: Sequence[Block],
+    packages: Mapping[str, Path],
+    root: Path,
+) -> list[str]:
+    """Return paths and edges a diagram names that the configured packages no longer have."""
+    modules = _modules(packages)
+    prefixes = _module_prefixes(packages, root)
     issues: list[str] = []
     module_blocks = [
         block for block in blocks if "flowchart" in block.code and "__main__.py" in block.code
     ]
     if not module_blocks:
         issues.append(
-            "no module dependency diagram found (expected a flowchart naming __main__.py)"
+            "no module dependency diagram found (expected a flowchart naming __main__.py)",
         )
 
     for block in blocks:
-        location = f"{_relative(block.path)}:{block.line}"
+        location = f"{_relative(block.path, root)}:{block.line}"
         for match in _PARENTHESIZED_MODULE_RE.finditer(block.code):
-            candidate = _normalize_module(match.group(1))
+            candidate = _normalize_module(match.group(1), prefixes)
             if candidate not in modules:
                 issues.append(
                     f"{location}: diagram names {match.group(1)}, which does not exist",
                 )
-        issues.extend(
-            f"{location}: diagram names {match.group(0)}, which does not exist"
-            for match in _PROMPT_RE.finditer(block.code)
-            if not (PROMPTS / match.group(0)).is_file()
-        )
         for match in _PARTICIPANT_RE.finditer(block.code):
-            participant_module = _module_from_label(match.group("label"))
+            participant_module = _module_from_label(match.group("label"), prefixes)
             if participant_module is not None and participant_module not in modules:
                 issues.append(
                     f"{location}: participant names {match.group('label').strip()}, "
@@ -303,27 +325,67 @@ def _freshness_issues(blocks: Sequence[Block], modules: dict[str, Path]) -> list
                 )
 
     for block in module_blocks:
-        issues.extend(_module_graph_issues(block, modules))
+        issues.extend(module_graph_issues(block, modules, packages, root))
     return issues
 
 
+def build_parser() -> argparse.ArgumentParser:
+    """Build the command-line argument parser."""
+    parser = argparse.ArgumentParser(description="Validate Mermaid diagrams in Markdown files.")
+    parser.add_argument(
+        "paths",
+        nargs="*",
+        help="Markdown files or directories to scan (default: tracked *.md files).",
+    )
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path.cwd(),
+        help="Repository root used for relative paths and git discovery (default: cwd).",
+    )
+    parser.add_argument(
+        "--package",
+        action="append",
+        default=[],
+        metavar="NAME=PATH",
+        help="Enable module freshness checks for a Python package (repeatable).",
+    )
+    parser.add_argument(
+        "--no-syntax",
+        action="store_true",
+        help="Skip Node/Mermaid syntax parsing and run only configured freshness checks.",
+    )
+    return parser
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    """Check every diagram and report the failures."""
-    del argv
-    blocks = discover()
+    """Check discovered Mermaid diagrams and report any issues."""
+    args = build_parser().parse_args(argv)
+    root = args.root.resolve()
+    try:
+        packages = parse_package_specs(args.package, root)
+    except ValueError as error:
+        print(f"ERROR: {error}")
+        return 2
+
+    blocks = discover(root, args.paths)
     if not blocks:
         print("No Mermaid diagrams found.")
         return 0
 
-    modules = _modules()
-    issues = [*_syntax_issues(blocks), *_freshness_issues(blocks, modules)]
+    issues: list[str] = []
+    if not args.no_syntax:
+        issues.extend(syntax_issues(blocks, root))
+    if packages:
+        issues.extend(freshness_issues(blocks, packages, root))
+
     if issues:
-        print(f"{len(blocks)} Mermaid diagrams checked; {len(issues)} issue(s):")
+        print(f"{len(blocks)} Mermaid diagram(s) checked; {len(issues)} issue(s):")
         for issue in issues:
             print(f"  - {issue}")
         return 1
 
-    print(f"{len(blocks)} Mermaid diagrams parse and match the code.")
+    print(f"{len(blocks)} Mermaid diagram(s) passed.")
     return 0
 
 
