@@ -112,23 +112,10 @@ def find_sumatra() -> Path | None:
     return Path(found) if found else None
 
 
-def find_mermaid_js() -> Path | None:
-    env_path = os.environ.get("MD2PRINT_MERMAID_JS")
-    if env_path and Path(env_path).is_file():
-        return Path(env_path)
-    direct = [
-        Path.home() / r"projects\invoice-reader\node_modules\mermaid\dist\mermaid.min.js",
-        Path.home() / r"projects\monospace-studio\node_modules\mermaid\dist\mermaid.min.js",
-        Path.home() / r"projects\monospace-drafts\node_modules\mermaid\dist\mermaid.min.js",
-    ]
-    for path in direct:
-        if path.is_file():
-            return path
-    npm_npx = Path(os.environ.get("LOCALAPPDATA", "")) / r"npm-cache\_npx"
-    if npm_npx.is_dir():
-        for match in sorted(npm_npx.glob("*/node_modules/mermaid/dist/mermaid.min.js")):
-            return match
-    return None
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+from tools._mermaid import find_mermaid_js  # noqa: E402
 
 
 def typora_open_sans_font_faces() -> str:
