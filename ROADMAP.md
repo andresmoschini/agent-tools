@@ -8,11 +8,11 @@ Planned evolution for `agent-tools`, organized by track.
   - `viewers/diagram-viewer/visor_de_diagramas_invoice_reader.html` and `index.html` still contain `invoice-reader` titles, references, and assumptions.
   - `viewers/mermaid-viewer/visor_mermaid_invoice_reader.html` still embeds `invoice-reader` / AWS architecture `.mmd` diagrams.
   - Replace embedded diagrams with small generic sample diagrams and rename files to neutral names (`diagram-viewer.html`, `mermaid-viewer.html`).
-- [ ] **Manage `mermaid` as a pinned `npm` dependency (high priority)** instead of searching sibling projects in `tools/md2epub/md2epub.py` (`_find_mermaid_js`) and `tools/md2print/md2print.py` (`find_mermaid_js`). Both currently hardcode fallback paths to `projects\invoice-reader\node_modules\...`, `monospace-studio\node_modules\...`, and `monospace-drafts\node_modules\...`, coupling runtime behavior and Mermaid version to unrelated repos and duplicating lookup logic. Add a `package.json` + `package-lock.json` in `agent-tools` with `mermaid` pinned to an exact version, and resolve `mermaid.min.js` directly from the repo's own `node_modules/` (via a shared helper, or auto-downloaded/checked by setup).
-- [ ] **Manage Python dependencies with `pyproject.toml` + `uv.lock` (high priority)** instead of unpinned `pip install` instructions in prose. Declare optional dependency groups (`[epub]` for `ebooklib`, `markdown`; `[print]` for `markdown-it-py`, `pygments`, `PyMuPDF`; `[dev]` for `ruff`, `mypy`, `pytest`) alongside `.python-version` and a committed `uv.lock`, while keeping `tools/gate.py` zero-dependency (Python standard library only).
-- [ ] **Externalize personal defaults** in `tools/md2print/md2print.py` (`DEFAULT_PRINTER = "Xerox Phaser 3020"`) into an optional local config file (e.g. `~/.md2print.toml`) or OS default printer, and remove personal printer / sibling-repo (`monospace-drafts`) references from `skills/markdown-to-print/SKILL.md`.
-- [ ] **Clean up local username paths** in `docs/guia-exportar-e-imprimir-markdown.md` and `viewers/mermaid-viewer/README.md`.
-- [ ] **Translate legacy Spanish docs and UI strings** to American English (`docs/guia-exportar-e-imprimir-markdown.md`, `viewers/`, `tools/md2epub/send_to_kindle.py` user-facing messages, `viewers/mermaid-viewer/README.md`) to match the repository language rule in `AGENTS.md`.
+- [x] **Manage `mermaid` as a pinned `npm` dependency (high priority)** — pinned in `package.json` + `package-lock.json` (with `.nvmrc` and `.npmrc`), resolved via shared `tools/_mermaid.py` (`MD2EPUB_MERMAID_JS` / `MD2PRINT_MERMAID_JS` → repo `node_modules/mermaid/dist/mermaid.min.js` → `None`), with sibling-repo and `_npx` fallback paths removed from `tools/md2epub/md2epub.py` and `tools/md2print/md2print.py`.
+- [x] **Manage Python dependencies with `pyproject.toml` + `uv.lock` (high priority)** — declared optional dependency groups (`[epub]` for `ebooklib`, `markdown`; `[print]` for `markdown-it-py`, `pygments`, `PyMuPDF`) alongside `.python-version` and a committed `uv.lock`, while keeping `tools/gate.py` zero-dependency (Python standard library only). (`[dev]` extras for `ruff`, `mypy`, `pytest` remain tracked under Track 5.)
+- [x] **Externalize personal defaults** in `tools/md2print/md2print.py` — removed `DEFAULT_PRINTER = "Xerox Phaser 3020"`, added optional `~/.md2print.toml` + `MD2PRINT_*` env var + CLI flag resolution falling back to the OS default printer (`-print-to-default`), and removed personal printer / sibling-repo (`monospace-drafts`) references from `skills/markdown-to-print/SKILL.md`.
+- [ ] **Clean up local username paths** in `viewers/mermaid-viewer/README.md` (`docs/guia-exportar-e-imprimir-markdown.md` cleaned and renamed to `docs/markdown-export-and-print-guide.md`).
+- [ ] **Translate legacy Spanish docs and UI strings** to American English (`viewers/`, `tools/md2epub/send_to_kindle.py` user-facing messages, `viewers/mermaid-viewer/README.md`) to match the repository language rule in `AGENTS.md` (`docs/markdown-export-and-print-guide.md` done).
 
 ## 2. Viewers: generalization & new features
 
@@ -29,7 +29,7 @@ Planned evolution for `agent-tools`, organized by track.
 
 ## 4. Skills integration & ergonomics
 
-- [ ] Add an `install.ps1` / `install.sh` helper to create symlinks/junctions from `~/.agents/skills/` into `skills/` and verify they resolve `../../tools/`.
+- [x] Add an `install.ps1` / `install.sh` helper to create symlinks/junctions from `~/.agents/skills/` into `skills/` and verify they resolve `../../tools/`.
 - [ ] Standardize skill invocation helpers so agents do not have to guess absolute paths on Windows/macOS/Linux.
 - [ ] Consider thin CLI entrypoints (`pyproject.toml` with `uv` or `pipx`) if `md2epub` / `md2print` are reused heavily outside agent skills.
 
@@ -42,7 +42,7 @@ Inspired by the conventions already running across all three sibling repos (`inv
   - `.github/workflows/audit.yml` — scheduled/PR dependency security audit (`npm audit` / Python audit once dependencies are declared).
   - `.github/workflows/linear-history.yml` — CI enforcement of linear PR history (backs up `.githooks/pre-merge-commit`).
   - `.github/workflows/commitlint.yml` + `commitlint.config.mjs` — CI enforcement of Conventional Commits (backs up `.githooks/commit-msg`).
-  - `.nvmrc` + `.npmrc` — pinned Node version and npm settings (exact pinning / minimum release age) once `package.json` is added.
+  - `.nvmrc` + `.npmrc` — pinned Node version and npm settings (done: exact pinning and `engine-strict`).
   - `.editorconfig` + `.editorconfig-checker.json` — consistent indentation, charset, and line endings across editors.
   - `.prettierrc.json` + `.prettierignore` — consistent formatting for Markdown, JSON, JS, HTML, and CSS.
   - `.markdownlint-cli2.jsonc` — Markdown linting.
