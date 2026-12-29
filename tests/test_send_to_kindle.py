@@ -58,7 +58,7 @@ class SendToKindleTransportTests(unittest.TestCase):
                 "KINDLE_SMTP_HOST": "smtp.example.com",
                 "KINDLE_SMTP_PORT": "587",
                 "KINDLE_SMTP_USER": "sender@example.com",
-                "KINDLE_SMTP_PASSWORD": "abcd1234efgh5678",
+                "KINDLE_SMTP_PASSWORD": "abcd1234efgh5678",  # cspell:disable-line
                 "KINDLE_ADDRESS": "reader@kindle.com",
             }
             argv = [

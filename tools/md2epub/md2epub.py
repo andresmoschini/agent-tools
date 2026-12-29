@@ -23,8 +23,8 @@ Writing them down once means nobody learns them by losing an afternoon to them.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime
-import html
 import math
 import os
 import re
@@ -38,7 +38,6 @@ import zipfile
 from pathlib import Path
 
 try:
-    import ebooklib
     from ebooklib import epub
 except ImportError:
     sys.exit(
@@ -88,14 +87,17 @@ def preface_title(language: str) -> str:
 
 # --- Small helpers --------------------------------------------------------------------------------
 
+
 def fold(text: str) -> str:
     """Reduces `text` to ASCII, so a path and a label survive every tool that touches the file."""
     if not FOLD_FILENAMES:
         return text
     decomposed = unicodedata.normalize("NFKD", text)
-    return "".join(c for c in decomposed if not unicodedata.combining(c)).encode(
-        "ascii", "ignore"
-    ).decode("ascii")
+    return (
+        "".join(c for c in decomposed if not unicodedata.combining(c))
+        .encode("ascii", "ignore")
+        .decode("ascii")
+    )
 
 
 def slug(text: str) -> str:
@@ -131,6 +133,7 @@ def first_heading(markdown_text: str) -> str | None:
 
 # --- Markdown to HTML -----------------------------------------------------------------------------
 
+
 def render(markdown_text: str) -> str:
     """Markdown to HTML.
 
@@ -143,8 +146,9 @@ def render(markdown_text: str) -> str:
     return converter.convert(markdown_text)
 
 
-def split_chapters(html_text: str, heading_level: int,
-                   heading_title: str = DEFAULT_PREFACE_TITLE) -> list[tuple[str, str]]:
+def split_chapters(
+    html_text: str, heading_level: int, heading_title: str = DEFAULT_PREFACE_TITLE
+) -> list[tuple[str, str]]:
     """Splits rendered HTML into `(heading, html)` chapters at each heading of `heading_level`.
 
     **One chapter per section rather than a single file with anchors inside it.** A reader's table of
@@ -170,8 +174,9 @@ def split_chapters(html_text: str, heading_level: int,
     # already the title. Leaving it would put it in the contents twice, once as the book and once as
     # a chapter.
     opening = pieces[0] if pieces else ""
-    opening = re.sub(rf"<h{heading_level - 1}[^>]*>.*?</h{heading_level - 1}>", "", opening,
-                     flags=re.DOTALL)
+    opening = re.sub(
+        rf"<h{heading_level - 1}[^>]*>.*?</h{heading_level - 1}>", "", opening, flags=re.DOTALL
+    )
     preface = re.sub(r"<h1[^>]*>.*?</h1>", "", opening, flags=re.DOTALL).strip()
 
     chapters: list[tuple[str, str]] = []
@@ -297,6 +302,7 @@ def stylesheet() -> epub.EpubItem:
 
 # --- The chapter class that fixes ebooklib ----------------------------------------------------------
 
+
 class Chapter(epub.EpubHtml):
     """A chapter that declares the stylesheet in its own `<head>`, with a path that exists.
 
@@ -331,7 +337,7 @@ class Chapter(epub.EpubHtml):
         head, marker, rest = rendered.partition("</head>")
         if not marker:
             return rendered.encode("utf-8")
-        return f"{head}{link}\n</head>{rest}".encode("utf-8")
+        return f"{head}{link}\n</head>{rest}".encode()
 
 
 # --- Building the book ------------------------------------------------------------------------------
@@ -345,13 +351,13 @@ MERMAID_FAIL_TOKEN = "MD2EPUB_MERMAID_FAIL"
 
 def _find_browser() -> Path | None:
     candidates = [
-        Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+        Path(os.environ.get("PROGRAMFILES", r"C:\Program Files"))
         / r"Google\Chrome\Application\chrome.exe",
-        Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"))
+        Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)"))
         / r"Google\Chrome\Application\chrome.exe",
-        Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"))
+        Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)"))
         / r"Microsoft\Edge\Application\msedge.exe",
-        Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+        Path(os.environ.get("PROGRAMFILES", r"C:\Program Files"))
         / r"Microsoft\Edge\Application\msedge.exe",
     ]
     for path in candidates:
@@ -368,7 +374,6 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 from tools._mermaid import find_mermaid_js as _find_mermaid_js  # noqa: E402
-
 
 DEFAULT_MERMAID_MAX_PX = 4000
 DEFAULT_MERMAID_MAX_MP = 10.0
@@ -559,7 +564,9 @@ window.addEventListener('DOMContentLoaded', async () => {{
             f"--print-to-pdf={pdf_path}",
             html_path.as_uri(),
         ]
-        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        res = subprocess.run(
+            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace"
+        )
         if res.returncode != 0 or not pdf_path.is_file() or pdf_path.stat().st_size == 0:
             return [None] * len(sources), [(0, "Chrome headless no generó el PDF de diagramas")]
         pdf = fitz.open(pdf_path)
@@ -604,7 +611,7 @@ def replace_mermaid_blocks(
     images: list[tuple[str, bytes]] = []
     parts: list[str] = []
     pos = 0
-    for idx, (m, png_bytes) in enumerate(zip(matches, rendered), start=1):
+    for idx, (m, png_bytes) in enumerate(zip(matches, rendered, strict=True), start=1):
         parts.append(html_body[pos : m.start()])
         if png_bytes is not None:
             file_name = f"images/mermaid-{idx:02d}.png"
@@ -638,9 +645,7 @@ def build(
     rendered_html, mermaid_images, mermaid_total, mermaid_errors = replace_mermaid_blocks(
         render(markdown_text), enabled=render_mermaid, max_px=mermaid_max_px
     )
-    chapters = split_chapters(
-        rendered_html, heading_level=2, heading_title=preface_title(language)
-    )
+    chapters = split_chapters(rendered_html, heading_level=2, heading_title=preface_title(language))
 
     if not chapters:
         raise SystemExit(
@@ -655,8 +660,9 @@ def build(
     book.add_author(author)
     if description:
         book.add_metadata("DC", "description", description)
-    book.add_metadata("DC", "date",
-                      datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat())
+    book.add_metadata(
+        "DC", "date", datetime.datetime.now(datetime.UTC).replace(microsecond=0).isoformat()
+    )
 
     css = stylesheet()
     book.add_item(css)
@@ -673,8 +679,9 @@ def build(
 
     items = []
     for index, (heading, content) in enumerate(chapters, start=1):
-        item = Chapter(title=fold(heading), file_name=f"text/{index:02d}-{slug(heading)}.xhtml",
-                       lang=language)
+        item = Chapter(
+            title=fold(heading), file_name=f"text/{index:02d}-{slug(heading)}.xhtml", lang=language
+        )
         item.content = content
         book.add_item(item)
         items.append(item)
@@ -719,8 +726,13 @@ def add_cover(book: epub.EpubBook, cover: Path) -> None:
     The media type is guessed from the extension rather than declared, because `EpubCover.__init__`
     takes only a uid and a filename in 0.20 and will reject a `media_type` argument.
     """
-    media_types = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
-                   ".gif": "image/gif", ".svg": "image/svg+xml"}
+    media_types = {
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".gif": "image/gif",
+        ".svg": "image/svg+xml",
+    }
     suffix = cover.suffix.lower()
     if suffix not in media_types:
         raise SystemExit(
@@ -749,6 +761,7 @@ def add_cover(book: epub.EpubBook, cover: Path) -> None:
 
 
 # --- Verification ----------------------------------------------------------------------------------
+
 
 def verify(destination: Path, source: Path | None = None, cover: bool = False) -> list[str]:
     """Checks the book, returning the problems found. An empty list means it looks sound.
@@ -779,7 +792,7 @@ def verify(destination: Path, source: Path | None = None, cover: bool = False) -
     names = set(archive.namelist())
     opf_name = next((n for n in names if n.endswith(".opf")), None)
     if opf_name is None:
-        return problems + ["no tiene content.opf: no es un epub"]
+        return [*problems, "no tiene content.opf: no es un epub"]
 
     opf = archive.read(opf_name).decode("utf-8", errors="replace")
     root = opf_name.rsplit("/", 1)[0]
@@ -824,11 +837,14 @@ def verify(destination: Path, source: Path | None = None, cover: bool = False) -
     expected = 0
     if source is not None and source.exists():
         expected = len(re.findall(r"^\s*(```|~~~)", read_markdown(source), flags=re.MULTILINE))
-    fences = sum(
-        archive.read(c).decode("utf-8", errors="replace").count("<pre>") for c in chapters
-    )
+    fences = sum(archive.read(c).decode("utf-8", errors="replace").count("<pre>") for c in chapters)
     mermaid_imgs_in_chapters = sum(
-        len(re.findall(r'src="\.\./(images/mermaid-\d+\.png)"', archive.read(c).decode("utf-8", errors="replace")))
+        len(
+            re.findall(
+                r'src="\.\./(images/mermaid-\d+\.png)"',
+                archive.read(c).decode("utf-8", errors="replace"),
+            )
+        )
         for c in chapters
     )
     for c in chapters:
@@ -888,14 +904,17 @@ def deep_verify(destination: Path) -> list[str]:
         probe = Path(scratch) / "probe.txt"
         completed = subprocess.run(
             ["ebook-convert", str(destination), str(probe)],
-            capture_output=True, text=True, errors="replace",
+            capture_output=True,
+            text=True,
+            errors="replace",
         )
         if completed.returncode != 0:
             return [f"Calibre no pudo convertirlo: {completed.stderr.strip()[:400]}"]
 
         notes = completed.stdout + completed.stderr
         found = [
-            line for line in notes.splitlines()
+            line
+            for line in notes.splitlines()
             if re.search(r"stylesheet|not in manifest|Spine is empty|OEBError", line, re.I)
         ]
         # Calibre reports the stylesheet problem on many lines; one is enough to know.
@@ -909,6 +928,7 @@ def deep_verify(destination: Path) -> list[str]:
 
 # --- Entry point -------------------------------------------------------------------------------------
 
+
 def main() -> int:
     # **Report in UTF-8 whatever the console claims to be.** On Windows the default code page is not
     # UTF-8, so a title in Spanish or a heading with an accent prints as a row of question marks. The
@@ -916,10 +936,8 @@ def main() -> int:
     # this the person running it reads.
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
-            try:
+            with contextlib.suppress(ValueError, OSError):
                 stream.reconfigure(encoding="utf-8", errors="replace")
-            except (ValueError, OSError):
-                pass
 
     parser = argparse.ArgumentParser(
         prog="md2epub",
@@ -927,22 +945,41 @@ def main() -> int:
     )
     parser.add_argument("source", type=Path, help="el .md de entrada")
     parser.add_argument(
-        "destination", type=Path, nargs="?", help="el .epub de salida (por defecto, junto al origen)"
+        "destination",
+        type=Path,
+        nargs="?",
+        help="el .epub de salida (por defecto, junto al origen)",
     )
     parser.add_argument("--title", help="título del libro (por defecto, el primer # del documento)")
     parser.add_argument("--author", default="", help="autoría, para los metadatos del libro")
-    parser.add_argument("--lang", "--language", default="en", dest="language",
-                        help="código de idioma: es, en, pt… (por defecto: en)")
+    parser.add_argument(
+        "--lang",
+        "--language",
+        default="en",
+        dest="language",
+        help="código de idioma: es, en, pt… (por defecto: en)",
+    )
     parser.add_argument("--cover", type=Path, help="una imagen .png o .jpg para la portada")
     parser.add_argument("--description", help="descripción para las tiendas de libros")
-    parser.add_argument("--verify", action="store_true",
-                        help="abre el epub y reporta lo que encuentra mal")
-    parser.add_argument("--deep", action="store_true",
-                        help="además de --verify, renderiza con Calibre y busca problemas")
-    parser.add_argument("--no-mermaid", action="store_true",
-                        help="deja los bloques ```mermaid como código crudo sin renderizar a PNG")
-    parser.add_argument("--mermaid-max-px", type=int, default=DEFAULT_MERMAID_MAX_PX,
-                        help=f"lado mayor máximo en px para diagramas Mermaid (por defecto: {DEFAULT_MERMAID_MAX_PX})")
+    parser.add_argument(
+        "--verify", action="store_true", help="abre el epub y reporta lo que encuentra mal"
+    )
+    parser.add_argument(
+        "--deep",
+        action="store_true",
+        help="además de --verify, renderiza con Calibre y busca problemas",
+    )
+    parser.add_argument(
+        "--no-mermaid",
+        action="store_true",
+        help="deja los bloques ```mermaid como código crudo sin renderizar a PNG",
+    )
+    parser.add_argument(
+        "--mermaid-max-px",
+        type=int,
+        default=DEFAULT_MERMAID_MAX_PX,
+        help=f"lado mayor máximo en px para diagramas Mermaid (por defecto: {DEFAULT_MERMAID_MAX_PX})",
+    )
     arguments = parser.parse_args()
 
     source: Path = arguments.source
@@ -956,19 +993,29 @@ def main() -> int:
     description = arguments.description or (source.name if source.name != "README.md" else None)
 
     try:
-        report = build(source, destination, title, arguments.author, arguments.language,
-                       arguments.cover, description, render_mermaid=not arguments.no_mermaid,
-                       mermaid_max_px=max(800, arguments.mermaid_max_px))
+        report = build(
+            source,
+            destination,
+            title,
+            arguments.author,
+            arguments.language,
+            arguments.cover,
+            description,
+            render_mermaid=not arguments.no_mermaid,
+            mermaid_max_px=max(800, arguments.mermaid_max_px),
+        )
     except SystemExit:
         raise
-    except Exception as error:  # noqa: BLE001 - the report is the point
+    except Exception as error:
         return _fail(f"{type(error).__name__}: {error}")
 
     print(f"{destination} — {report['chapters']} capítulos, {report['bytes']:,} bytes")
     print(f"  título   : {title}")
     print(f"  idioma   : {arguments.language}")
     if report["mermaid_total"]:
-        print(f"  mermaid  : {report['mermaid_rendered']}/{report['mermaid_total']} renderizados a PNG")
+        print(
+            f"  mermaid  : {report['mermaid_rendered']}/{report['mermaid_total']} renderizados a PNG"
+        )
         for idx, reason in report.get("mermaid_errors", []):
             label = f"diagrama {idx}" if idx else "general"
             print(f"    ! {label}: {reason}")

@@ -1,3 +1,5 @@
+<!-- cspell:ignore Prefacio -->
+
 # Quick Guide: Export and Print Markdown (PDF / EPUB / Kindle)
 
 Reference guide for the two Markdown publishing tools in this repository (`tools/md2print/` and
@@ -12,11 +14,11 @@ Reference guide for the two Markdown publishing tools in this repository (`tools
 
 ## Which tool to use
 
-| Goal | Tool | Default output |
-| --- | --- | --- |
+| Goal                                                | Tool                         | Default output                                           |
+| --------------------------------------------------- | ---------------------------- | -------------------------------------------------------- |
 | Read on paper (2 pages per sheet, monochrome laser) | `tools/md2print/md2print.py` | `<stem>.2up.pdf` (or temp dir with `--print` / `--temp`) |
-| Read on Kindle, phone, or tablet | `tools/md2epub/md2epub.py` | `<stem>.epub` |
-| Convert, verify, and send directly to Kindle | `tools/md2epub/md2kindle.py` | Temp `.epub` sent via SMTP STARTTLS/SSL |
+| Read on Kindle, phone, or tablet                    | `tools/md2epub/md2epub.py`   | `<stem>.epub`                                            |
+| Convert, verify, and send directly to Kindle        | `tools/md2epub/md2kindle.py` | Temp `.epub` sent via SMTP STARTTLS/SSL                  |
 
 > **Keep Git repositories clean:** Pass `--temp` when previewing PDFs inside repositories that do
 > not ignore `*.pdf`. Both `md2print.py --print` and `md2kindle.py` already write intermediate
@@ -101,27 +103,27 @@ Precedence order:
 
 ### Available flags
 
-| Flag | Default | Description |
-| --- | --- | --- |
-| `OUTPUT.pdf` | `<stem>.2up.pdf` (or temp dir with `--print` / `--temp`) | Explicit output PDF path. |
-| `--nup {1,2}` | `2` | `2` imposes two portrait pages side-by-side onto each landscape sheet. |
-| `--paper {a4,letter}` | `a4` (or config/env) | Physical paper size (`a4` = 210×297 mm). |
-| `--font-size PX` | `17` | Base CSS font size on each logical page before 2-up scaling. |
-| `--title TITLE` | First `#` or filename | Override the running header title. |
-| `--lang LANG` | Auto-detected (`es` / `en`) | Set the HTML `lang` attribute. |
-| `--no-header` | off | Omit running header and footer (title, date, filename, `X / N`). |
-| `--no-divider` | off | Omit the subtle vertical hairline between the two 2-up pages. |
-| `--keep-1up` | off | Save `<stem>.1up.pdf` alongside the 2-up PDF. |
-| `--mermaid {auto,off}` | `auto` | Render ```` ```mermaid ```` fences offline using local `mermaid.min.js`. |
-| `--print` | off | Send the PDF silently to the printer via `SumatraPDF.exe`. |
-| `--printer NAME` | OS default (or config/env) | Printer name; uses `-print-to-default` when unset. |
-| `--config PATH` | `~/.md2print.toml` | Optional TOML config file path. |
-| `--pages SPEC` | all | SumatraPDF page range or `odd` / `even` (e.g. `1-4`, `odd`, `even`). |
-| `--copies N` | `1` | Copy count when printing. |
-| `--print-rotate {auto,none}` | `auto` | For 2-up `--print`, `auto` spools a pre-rotated Portrait PDF (90° CCW) so drivers stuck in Portrait print full-size instead of shrinking sideways. |
-| `--temp` | off | Write the PDF to the OS temp directory instead of next to the `.md` file. |
-| `--open` | off | Open the generated PDF in the system viewer (or SumatraPDF). |
-| `--verify` | off | Print title, language, font, Mermaid, and missing-image diagnostics. |
+| Flag                         | Default                                                  | Description                                                                                                                                        |
+| ---------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OUTPUT.pdf`                 | `<stem>.2up.pdf` (or temp dir with `--print` / `--temp`) | Explicit output PDF path.                                                                                                                          |
+| `--nup {1,2}`                | `2`                                                      | `2` imposes two portrait pages side-by-side onto each landscape sheet.                                                                             |
+| `--paper {a4,letter}`        | `a4` (or config/env)                                     | Physical paper size (`a4` = 210×297 mm).                                                                                                           |
+| `--font-size PX`             | `17`                                                     | Base CSS font size on each logical page before 2-up scaling.                                                                                       |
+| `--title TITLE`              | First `#` or filename                                    | Override the running header title.                                                                                                                 |
+| `--lang LANG`                | Auto-detected (`es` / `en`)                              | Set the HTML `lang` attribute.                                                                                                                     |
+| `--no-header`                | off                                                      | Omit running header and footer (title, date, filename, `X / N`).                                                                                   |
+| `--no-divider`               | off                                                      | Omit the subtle vertical hairline between the two 2-up pages.                                                                                      |
+| `--keep-1up`                 | off                                                      | Save `<stem>.1up.pdf` alongside the 2-up PDF.                                                                                                      |
+| `--mermaid {auto,off}`       | `auto`                                                   | Render ` ```mermaid ` fences offline using local `mermaid.min.js`.                                                                                 |
+| `--print`                    | off                                                      | Send the PDF silently to the printer via `SumatraPDF.exe`.                                                                                         |
+| `--printer NAME`             | OS default (or config/env)                               | Printer name; uses `-print-to-default` when unset.                                                                                                 |
+| `--config PATH`              | `~/.md2print.toml`                                       | Optional TOML config file path.                                                                                                                    |
+| `--pages SPEC`               | all                                                      | SumatraPDF page range or `odd` / `even` (e.g. `1-4`, `odd`, `even`).                                                                               |
+| `--copies N`                 | `1`                                                      | Copy count when printing.                                                                                                                          |
+| `--print-rotate {auto,none}` | `auto`                                                   | For 2-up `--print`, `auto` spools a pre-rotated Portrait PDF (90° CCW) so drivers stuck in Portrait print full-size instead of shrinking sideways. |
+| `--temp`                     | off                                                      | Write the PDF to the OS temp directory instead of next to the `.md` file.                                                                          |
+| `--open`                     | off                                                      | Open the generated PDF in the system viewer (or SumatraPDF).                                                                                       |
+| `--verify`                   | off                                                      | Print title, language, font, Mermaid, and missing-image diagnostics.                                                                               |
 
 ### How it works
 
@@ -130,8 +132,8 @@ Precedence order:
 - **Headless Chrome or Edge**: exports HTML to PDF honoring `@page` headers/footers and repeating
   `thead` rows across pages.
 - **SumatraPDF (Windows)**: preview (`--open`) and silent printing (`--print`).
-- **Fonts**: reuses Typora's local `Open Sans` `.woff2` files from
-  `%APPDATA%\Typora\themes\github\` when present, falling back to system sans-serif fonts.
+- **Fonts**: reuses Typora's local `Open Sans` `.woff2` files from `%APPDATA%\Typora\themes\github\`
+  when present, falling back to system sans-serif fonts.
 - **Offline Mermaid**: resolves `mermaid.min.js` via `tools/_mermaid.py` in order:
   `MD2EPUB_MERMAID_JS` → `MD2PRINT_MERMAID_JS` → this repo's
   `node_modules/mermaid/dist/mermaid.min.js`.
@@ -206,27 +208,28 @@ python tools/md2epub/md2epub.py doc.md out.epub \
     --verify --deep
 ```
 
-| Flag | Description |
-| --- | --- |
-| `--lang` | `es`, `en`, `pt`, etc. Sets package language (hyphenation/fonts) and opening chapter title (`Prefacio` / `Preface`). |
-| `--title` | Defaults to the document's first `#` heading. |
-| `--author` | Stored in book metadata so readers do not display it as anonymous. |
-| `--cover` | `.png` or `.jpg` image published as the package cover (`create_page=False`). |
-| `--description` | Short book description metadata. |
-| `--verify` | **Always pass this.** Catches silent EPUB bugs: broken CSS paths, missing TOC entries, lost code blocks, or missing cover declarations. |
-| `--deep` | Runs a round trip through Calibre (`ebook-convert`) as an independent second check. |
-| `--no-mermaid` | Leave ```` ```mermaid ```` fences as raw code instead of rendering PNG diagrams. |
-| `--mermaid-max-px` | Max long-edge resolution in px for rendered Mermaid PNGs (default: `4000`). |
+| Flag               | Description                                                                                                                             |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `--lang`           | `es`, `en`, `pt`, etc. Sets package language (hyphenation/fonts) and opening chapter title (`Prefacio` / `Preface`).                    |
+| `--title`          | Defaults to the document's first `#` heading.                                                                                           |
+| `--author`         | Stored in book metadata so readers do not display it as anonymous.                                                                      |
+| `--cover`          | `.png` or `.jpg` image published as the package cover (`create_page=False`).                                                            |
+| `--description`    | Short book description metadata.                                                                                                        |
+| `--verify`         | **Always pass this.** Catches silent EPUB bugs: broken CSS paths, missing TOC entries, lost code blocks, or missing cover declarations. |
+| `--deep`           | Runs a round trip through Calibre (`ebook-convert`) as an independent second check.                                                     |
+| `--no-mermaid`     | Leave ` ```mermaid ` fences as raw code instead of rendering PNG diagrams.                                                              |
+| `--mermaid-max-px` | Max long-edge resolution in px for rendered Mermaid PNGs (default: `4000`).                                                             |
 
 #### How chapters are split
 
-- Splits at each `##` heading by default, producing one XHTML file per chapter so every reader
-  shows a working table of contents.
+- Splits at each `##` heading by default, producing one XHTML file per chapter so every reader shows
+  a working table of contents.
 - Documents without `##` headings become a single chapter (`Preface` / `Prefacio`).
 
 #### Silent EPUB bugs already prevented
 
-- **One file per chapter** instead of internal anchors that some readers collapse into one TOC entry.
+- **One file per chapter** instead of internal anchors that some readers collapse into one TOC
+  entry.
 - **Explicit stylesheet `<link>`** in `Chapter.get_content()` to avoid `ebooklib`'s broken relative
   path bug.
 - **Both NCX (EPUB 2) and `nav` (EPUB 3)** documents published for broad reader compatibility.
@@ -292,10 +295,10 @@ Connects, upgrades to TLS, authenticates, and prints each server response withou
 
 ## 3. Using the skills from an agent
 
-After installing the skills into `~/.agents/skills/` (see [README.md](../README.md)), you can ask
-an agent directly:
+After installing the skills into `~/.agents/skills/` (see [README.md](../README.md)), you can ask an
+agent directly:
 
-- *"Generate a 2-up PDF of `path/to/doc.md` and open it from temp for review."*
-- *"Print `path/to/doc.md` 2 pages per sheet on A4."*
-- *"Convert `path/to/doc.md` to an English EPUB with `--verify`."*
-- *"Send `path/to/doc.epub` to my Kindle, running `--dry-run` first."*
+- _"Generate a 2-up PDF of `path/to/doc.md` and open it from temp for review."_
+- _"Print `path/to/doc.md` 2 pages per sheet on A4."_
+- _"Convert `path/to/doc.md` to an English EPUB with `--verify`."_
+- _"Send `path/to/doc.epub` to my Kindle, running `--dry-run` first."_

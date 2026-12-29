@@ -1,792 +1,960 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Diagram Viewer</title>
-<style>
-  :root {
-    --bg-app: #f8fafc;
-    --bg-bar: #ffffff;
-    --bg-panel-head: #f8fafc;
-    --bg-canvas-white: #ffffff;
-    --bg-canvas-gray: #f1f5f9;
-    --border: #e2e8f0;
-    --border-strong: #cbd5e1;
-    --text-main: #0f172a;
-    --text-muted: #475569;
-    --text-subtle: #64748b;
-    --hover: #f1f5f9;
-    --active-bg: #0f172a;
-    --active-text: #ffffff;
-    --focus-ring: rgba(15, 23, 42, 0.14);
-    --accent: #2563eb;
-    --accent-soft: #eff6ff;
-    --c-ok: #10b981;
-  }
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Diagram Viewer</title>
+    <style>
+      :root {
+        --bg-app: #f8fafc;
+        --bg-bar: #ffffff;
+        --bg-panel-head: #f8fafc;
+        --bg-canvas-white: #ffffff;
+        --bg-canvas-gray: #f1f5f9;
+        --border: #e2e8f0;
+        --border-strong: #cbd5e1;
+        --text-main: #0f172a;
+        --text-muted: #475569;
+        --text-subtle: #64748b;
+        --hover: #f1f5f9;
+        --active-bg: #0f172a;
+        --active-text: #ffffff;
+        --focus-ring: rgba(15, 23, 42, 0.14);
+        --accent: #2563eb;
+        --accent-soft: #eff6ff;
+        --c-ok: #10b981;
+      }
 
-  * { box-sizing: border-box; }
+      * {
+        box-sizing: border-box;
+      }
 
-  html, body {
-    margin: 0;
-    padding: 0;
-    height: 100%;
-    overflow: hidden;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-    font-size: 13px;
-    color: var(--text-main);
-    background: var(--bg-app);
-    -webkit-font-smoothing: antialiased;
-  }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        overflow: hidden;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+        font-size: 13px;
+        color: var(--text-main);
+        background: var(--bg-app);
+        -webkit-font-smoothing: antialiased;
+      }
 
-  .app {
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-    width: 100vw;
-  }
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        width: 100vw;
+      }
 
-  /* Top toolbar */
-  .topbar {
-    height: 50px;
-    min-height: 50px;
-    max-height: 52px;
-    background: var(--bg-bar);
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0 12px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    user-select: none;
-    z-index: 30;
-  }
-  .topbar::-webkit-scrollbar { display: none; }
+      /* Top toolbar */
+      .topbar {
+        height: 50px;
+        min-height: 50px;
+        max-height: 52px;
+        background: var(--bg-bar);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 12px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        user-select: none;
+        z-index: 30;
+      }
+      .topbar::-webkit-scrollbar {
+        display: none;
+      }
 
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font-weight: 600;
-    font-size: 13px;
-    color: var(--text-main);
-    white-space: nowrap;
-    padding-right: 4px;
-  }
-  .brand-badge {
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
-    background: #0f172a;
-    color: #fff;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.3px;
-  }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--text-main);
+        white-space: nowrap;
+        padding-right: 4px;
+      }
+      .brand-badge {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: #0f172a;
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+      }
 
-  .sep {
-    width: 1px;
-    height: 22px;
-    background: var(--border);
-    flex-shrink: 0;
-    margin: 0 2px;
-  }
+      .sep {
+        width: 1px;
+        height: 22px;
+        background: var(--border);
+        flex-shrink: 0;
+        margin: 0 2px;
+      }
 
-  .group {
-    display: inline-flex;
-    align-items: center;
-    background: #f1f5f9;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 2px;
-    gap: 1px;
-    flex-shrink: 0;
-  }
+      .group {
+        display: inline-flex;
+        align-items: center;
+        background: #f1f5f9;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        padding: 2px;
+        gap: 1px;
+        flex-shrink: 0;
+      }
 
-  .btn, .seg-btn {
-    appearance: none;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--text-muted);
-    font: inherit;
-    font-size: 12px;
-    font-weight: 500;
-    height: 28px;
-    padding: 0 9px;
-    border-radius: 5px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.12s, color 0.12s, border-color 0.12s, box-shadow 0.12s;
-  }
-  .btn {
-    background: var(--bg-bar);
-    border-color: var(--border);
-    color: var(--text-main);
-    height: 30px;
-    border-radius: 7px;
-    padding: 0 10px;
-    flex-shrink: 0;
-  }
-  .btn:hover { background: var(--hover); border-color: var(--border-strong); }
-  .seg-btn:hover { background: rgba(255, 255, 255, 0.7); color: var(--text-main); }
-  .seg-btn.active {
-    background: var(--bg-bar);
-    color: var(--text-main);
-    font-weight: 600;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-  }
-  .btn.active {
-    background: var(--active-bg);
-    color: var(--active-text);
-    border-color: var(--active-bg);
-  }
-  .btn.primary {
-    background: #0f172a;
-    color: #fff;
-    border-color: #0f172a;
-  }
-  .btn.primary:hover { background: #1e293b; }
-  .btn.icon-only { width: 30px; padding: 0; }
-  .btn:disabled, .seg-btn:disabled { opacity: 0.45; cursor: default; }
+      .btn,
+      .seg-btn {
+        appearance: none;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-muted);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 500;
+        height: 28px;
+        padding: 0 9px;
+        border-radius: 5px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition:
+          background 0.12s,
+          color 0.12s,
+          border-color 0.12s,
+          box-shadow 0.12s;
+      }
+      .btn {
+        background: var(--bg-bar);
+        border-color: var(--border);
+        color: var(--text-main);
+        height: 30px;
+        border-radius: 7px;
+        padding: 0 10px;
+        flex-shrink: 0;
+      }
+      .btn:hover {
+        background: var(--hover);
+        border-color: var(--border-strong);
+      }
+      .seg-btn:hover {
+        background: rgba(255, 255, 255, 0.7);
+        color: var(--text-main);
+      }
+      .seg-btn.active {
+        background: var(--bg-bar);
+        color: var(--text-main);
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+      }
+      .btn.active {
+        background: var(--active-bg);
+        color: var(--active-text);
+        border-color: var(--active-bg);
+      }
+      .btn.primary {
+        background: #0f172a;
+        color: #fff;
+        border-color: #0f172a;
+      }
+      .btn.primary:hover {
+        background: #1e293b;
+      }
+      .btn.icon-only {
+        width: 30px;
+        padding: 0;
+      }
+      .btn:disabled,
+      .seg-btn:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
 
-  .zoom-val {
-    font-variant-numeric: tabular-nums;
-    min-width: 44px;
-    text-align: center;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text-main);
-    padding: 0 2px;
-  }
+      .zoom-val {
+        font-variant-numeric: tabular-nums;
+        min-width: 44px;
+        text-align: center;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-main);
+        padding: 0 2px;
+      }
 
-  .filter-select {
-    height: 30px;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    background: var(--bg-bar);
-    color: var(--text-main);
-    font: inherit;
-    font-size: 12px;
-    padding: 0 8px;
-    cursor: pointer;
-    flex-shrink: 0;
-    max-width: 170px;
-  }
-  .filter-select:hover { border-color: var(--border-strong); }
-  .filter-select.hidden { display: none; }
+      .filter-select {
+        height: 30px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: var(--bg-bar);
+        color: var(--text-main);
+        font: inherit;
+        font-size: 12px;
+        padding: 0 8px;
+        cursor: pointer;
+        flex-shrink: 0;
+        max-width: 170px;
+      }
+      .filter-select:hover {
+        border-color: var(--border-strong);
+      }
+      .filter-select.hidden {
+        display: none;
+      }
 
-  .bg-swatch {
-    width: 12px;
-    height: 12px;
-    border-radius: 3px;
-    border: 1px solid #cbd5e1;
-    display: inline-block;
-  }
-  .bg-swatch.white { background: #fff; }
-  .bg-swatch.gray { background: #e2e8f0; }
-  .bg-swatch.dots {
-    background-color: #fff;
-    background-image: radial-gradient(#94a3b8 0.9px, transparent 0.9px);
-    background-size: 4px 4px;
-  }
+      .bg-swatch {
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+        border: 1px solid #cbd5e1;
+        display: inline-block;
+      }
+      .bg-swatch.white {
+        background: #fff;
+      }
+      .bg-swatch.gray {
+        background: #e2e8f0;
+      }
+      .bg-swatch.dots {
+        background-color: #fff;
+        background-image: radial-gradient(#94a3b8 0.9px, transparent 0.9px);
+        background-size: 4px 4px;
+      }
 
-  .compare-controls {
-    display: none;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-  }
-  .compare-controls.visible { display: inline-flex; }
+      .compare-controls {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .compare-controls.visible {
+        display: inline-flex;
+      }
 
-  .spacer { flex: 1 1 auto; min-width: 8px; }
+      .spacer {
+        flex: 1 1 auto;
+        min-width: 8px;
+      }
 
-  /* Workspace (1 or 2 panes) */
-  .workspace {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex;
-    position: relative;
-    overflow: hidden;
-    background: var(--bg-app);
-  }
+      /* Workspace (1 or 2 panes) */
+      .workspace {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        position: relative;
+        overflow: hidden;
+        background: var(--bg-app);
+      }
 
-  .pane {
-    flex: 1 1 100%;
-    min-width: 0;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    position: relative;
-    background: var(--bg-canvas-white);
-  }
-  .pane.hidden { display: none; }
+      .pane {
+        flex: 1 1 100%;
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        background: var(--bg-canvas-white);
+      }
+      .pane.hidden {
+        display: none;
+      }
 
-  .workspace.comparing .pane.focused {
-    box-shadow: inset 0 2px 0 0 #0f172a;
-  }
+      .workspace.comparing .pane.focused {
+        box-shadow: inset 0 2px 0 0 #0f172a;
+      }
 
-  .pane-header {
-    height: 36px;
-    min-height: 36px;
-    background: var(--bg-panel-head);
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0 12px;
-    font-size: 12px;
-    user-select: none;
-  }
+      .pane-header {
+        height: 36px;
+        min-height: 36px;
+        background: var(--bg-panel-head);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 12px;
+        font-size: 12px;
+        user-select: none;
+      }
 
-  .pane-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 600;
-    background: var(--accent-soft);
-    color: var(--accent);
-    border: 1px solid #bfdbfe;
-    flex-shrink: 0;
-    max-width: 160px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .pane-badge.empty {
-    background: #f1f5f9;
-    color: var(--text-subtle);
-    border-color: var(--border-strong);
-  }
+      .pane-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        background: var(--accent-soft);
+        color: var(--accent);
+        border: 1px solid #bfdbfe;
+        flex-shrink: 0;
+        max-width: 160px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .pane-badge.empty {
+        background: #f1f5f9;
+        color: var(--text-subtle);
+        border-color: var(--border-strong);
+      }
 
-  .pane-title {
-    color: var(--text-main);
-    font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
-    flex: 1 1 auto;
-  }
+      .pane-title {
+        color: var(--text-main);
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+        flex: 1 1 auto;
+      }
 
-  .pane-selects {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    flex-shrink: 0;
-  }
+      .pane-selects {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-shrink: 0;
+      }
 
-  .mini-select {
-    height: 24px;
-    border: 1px solid var(--border);
-    border-radius: 5px;
-    background: #fff;
-    color: var(--text-main);
-    font: inherit;
-    font-size: 11.5px;
-    padding: 0 6px;
-    cursor: pointer;
-    max-width: 220px;
-  }
-  .mini-select:hover { border-color: var(--border-strong); }
+      .mini-select {
+        height: 24px;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        background: #fff;
+        color: var(--text-main);
+        font: inherit;
+        font-size: 11.5px;
+        padding: 0 6px;
+        cursor: pointer;
+        max-width: 220px;
+      }
+      .mini-select:hover {
+        border-color: var(--border-strong);
+      }
 
-  /* Draggable splitter */
-  .resizer {
-    display: none;
-    width: 6px;
-    flex: 0 0 6px;
-    background: var(--border);
-    cursor: col-resize;
-    position: relative;
-    transition: background 0.12s;
-    z-index: 10;
-  }
-  .resizer::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 2px;
-    height: 36px;
-    border-radius: 2px;
-    background: #94a3b8;
-  }
-  .resizer:hover, .resizer.dragging { background: #cbd5e1; }
-  .workspace.comparing .resizer { display: block; }
+      /* Draggable splitter */
+      .resizer {
+        display: none;
+        width: 6px;
+        flex: 0 0 6px;
+        background: var(--border);
+        cursor: col-resize;
+        position: relative;
+        transition: background 0.12s;
+        z-index: 10;
+      }
+      .resizer::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 2px;
+        height: 36px;
+        border-radius: 2px;
+        background: #94a3b8;
+      }
+      .resizer:hover,
+      .resizer.dragging {
+        background: #cbd5e1;
+      }
+      .workspace.comparing .resizer {
+        display: block;
+      }
 
-  /* Scrollable canvas viewport */
-  .viewport {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
-    position: relative;
-    cursor: grab;
-    background-color: var(--bg-canvas-white);
-  }
-  .viewport.panning { cursor: grabbing; }
-  .viewport.bg-white { background-color: #ffffff; background-image: none; }
-  .viewport.bg-gray { background-color: #f1f5f9; background-image: none; }
-  .viewport.bg-dots {
-    background-color: #ffffff;
-    background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
-    background-size: 20px 20px;
-  }
+      /* Scrollable canvas viewport */
+      .viewport {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+        position: relative;
+        cursor: grab;
+        background-color: var(--bg-canvas-white);
+      }
+      .viewport.panning {
+        cursor: grabbing;
+      }
+      .viewport.bg-white {
+        background-color: #ffffff;
+        background-image: none;
+      }
+      .viewport.bg-gray {
+        background-color: #f1f5f9;
+        background-image: none;
+      }
+      .viewport.bg-dots {
+        background-color: #ffffff;
+        background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+        background-size: 20px 20px;
+      }
 
-  .stage {
-    min-width: 100%;
-    min-height: 100%;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding: 28px;
-  }
+      .stage {
+        min-width: 100%;
+        min-height: 100%;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 28px;
+      }
 
-  .diagram-img {
-    display: block;
-    user-select: none;
-    -webkit-user-drag: none;
-    background: #ffffff;
-    border-radius: 4px;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
-    flex-shrink: 0;
-  }
-  .diagram-img.hidden { display: none; }
+      .diagram-img {
+        display: block;
+        user-select: none;
+        -webkit-user-drag: none;
+        background: #ffffff;
+        border-radius: 4px;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+        flex-shrink: 0;
+      }
+      .diagram-img.hidden {
+        display: none;
+      }
 
-  /* Empty state */
-  .empty-state {
-    position: absolute;
-    inset: 0;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    background: rgba(248, 250, 252, 0.96);
-    cursor: default;
-    z-index: 5;
-  }
-  .empty-state.visible { display: flex; }
+      /* Empty state */
+      .empty-state {
+        position: absolute;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: rgba(248, 250, 252, 0.96);
+        cursor: default;
+        z-index: 5;
+      }
+      .empty-state.visible {
+        display: flex;
+      }
 
-  .empty-card {
-    max-width: 480px;
-    width: 100%;
-    background: #ffffff;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 26px 24px;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
-    text-align: center;
-  }
-  .empty-icon {
-    width: 44px;
-    height: 44px;
-    margin: 0 auto 12px;
-    border-radius: 10px;
-    background: #f1f5f9;
-    color: #334155;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .empty-card h3 {
-    margin: 0 0 6px;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--text-main);
-  }
-  .empty-card p {
-    margin: 0 0 16px;
-    font-size: 12.5px;
-    line-height: 1.5;
-    color: var(--text-muted);
-  }
-  .empty-actions {
-    display: flex;
-    gap: 8px;
-    justify-content: center;
-    flex-wrap: wrap;
-    margin-bottom: 14px;
-  }
-  .empty-drop-hint {
-    font-size: 11.5px;
-    color: var(--text-subtle);
-    border-top: 1px dashed var(--border-strong);
-    padding-top: 12px;
-  }
+      .empty-card {
+        max-width: 480px;
+        width: 100%;
+        background: #ffffff;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 26px 24px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+        text-align: center;
+      }
+      .empty-icon {
+        width: 44px;
+        height: 44px;
+        margin: 0 auto 12px;
+        border-radius: 10px;
+        background: #f1f5f9;
+        color: #334155;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .empty-card h3 {
+        margin: 0 0 6px;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text-main);
+      }
+      .empty-card p {
+        margin: 0 0 16px;
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: var(--text-muted);
+      }
+      .empty-actions {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+      .empty-drop-hint {
+        font-size: 11.5px;
+        color: var(--text-subtle);
+        border-top: 1px dashed var(--border-strong);
+        padding-top: 12px;
+      }
 
-  /* Bottom status bar */
-  .statusbar {
-    height: 26px;
-    min-height: 26px;
-    background: var(--bg-bar);
-    border-top: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 12px;
-    font-size: 11px;
-    color: var(--text-subtle);
-    user-select: none;
-    gap: 12px;
-    z-index: 20;
-  }
-  .status-left, .status-right {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-  }
-  .status-file {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 11px;
-    color: var(--text-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .status-counter {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-weight: 500;
-    color: var(--text-muted);
-  }
-  .status-counter::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #94a3b8;
-  }
-  .status-counter.has-files::before { background: var(--c-ok); }
+      /* Bottom status bar */
+      .statusbar {
+        height: 26px;
+        min-height: 26px;
+        background: var(--bg-bar);
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 12px;
+        font-size: 11px;
+        color: var(--text-subtle);
+        user-select: none;
+        gap: 12px;
+        z-index: 20;
+      }
+      .status-left,
+      .status-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .status-file {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .status-counter {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-weight: 500;
+        color: var(--text-muted);
+      }
+      .status-counter::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #94a3b8;
+      }
+      .status-counter.has-files::before {
+        background: var(--c-ok);
+      }
 
-  /* Global drag-and-drop overlay */
-  .drop-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.45);
-    backdrop-filter: blur(2px);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    z-index: 100;
-    pointer-events: none;
-  }
-  .drop-overlay.visible { display: flex; }
-  .drop-box {
-    background: #ffffff;
-    border: 2px dashed #0f172a;
-    border-radius: 14px;
-    padding: 36px 48px;
-    text-align: center;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
-  }
-  .drop-box h2 { margin: 0 0 6px; font-size: 17px; color: var(--text-main); }
-  .drop-box p { margin: 0; font-size: 13px; color: var(--text-muted); }
+      /* Global drag-and-drop overlay */
+      .drop-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.45);
+        backdrop-filter: blur(2px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+        pointer-events: none;
+      }
+      .drop-overlay.visible {
+        display: flex;
+      }
+      .drop-box {
+        background: #ffffff;
+        border: 2px dashed #0f172a;
+        border-radius: 14px;
+        padding: 36px 48px;
+        text-align: center;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+      }
+      .drop-box h2 {
+        margin: 0 0 6px;
+        font-size: 17px;
+        color: var(--text-main);
+      }
+      .drop-box p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
 
-  /* Help popover */
-  .help-popover {
-    position: fixed;
-    top: 56px;
-    right: 12px;
-    width: 310px;
-    background: #ffffff;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
-    padding: 14px;
-    display: none;
-    z-index: 90;
-    font-size: 12px;
-  }
-  .help-popover.visible { display: block; }
-  .help-popover h4 {
-    margin: 0 0 10px;
-    font-size: 12.5px;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .shortcut-list {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 6px 12px;
-    align-items: center;
-    color: var(--text-muted);
-  }
-  kbd {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 11px;
-    background: #f1f5f9;
-    border: 1px solid var(--border-strong);
-    border-bottom-width: 2px;
-    border-radius: 4px;
-    padding: 1px 5px;
-    color: var(--text-main);
-    white-space: nowrap;
-  }
+      /* Help popover */
+      .help-popover {
+        position: fixed;
+        top: 56px;
+        right: 12px;
+        width: 310px;
+        background: #ffffff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+        padding: 14px;
+        display: none;
+        z-index: 90;
+        font-size: 12px;
+      }
+      .help-popover.visible {
+        display: block;
+      }
+      .help-popover h4 {
+        margin: 0 0 10px;
+        font-size: 12.5px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .shortcut-list {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 6px 12px;
+        align-items: center;
+        color: var(--text-muted);
+      }
+      kbd {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        background: #f1f5f9;
+        border: 1px solid var(--border-strong);
+        border-bottom-width: 2px;
+        border-radius: 4px;
+        padding: 1px 5px;
+        color: var(--text-main);
+        white-space: nowrap;
+      }
 
-  /* Toast */
-  .toast {
-    position: fixed;
-    bottom: 36px;
-    right: 16px;
-    background: #0f172a;
-    color: #fff;
-    padding: 8px 14px;
-    border-radius: 8px;
-    font-size: 12px;
-    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
-    opacity: 0;
-    transform: translateY(8px);
-    transition: opacity 0.2s, transform 0.2s;
-    pointer-events: none;
-    z-index: 110;
-  }
-  .toast.visible { opacity: 1; transform: translateY(0); }
+      /* Toast */
+      .toast {
+        position: fixed;
+        bottom: 36px;
+        right: 16px;
+        background: #0f172a;
+        color: #fff;
+        padding: 8px 14px;
+        border-radius: 8px;
+        font-size: 12px;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+        opacity: 0;
+        transform: translateY(8px);
+        transition:
+          opacity 0.2s,
+          transform 0.2s;
+        pointer-events: none;
+        z-index: 110;
+      }
+      .toast.visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
 
-  /* A4 print container */
-  .print-container { display: none; }
+      /* A4 print container */
+      .print-container {
+        display: none;
+      }
 
-  @media print {
-    @page { size: A4 portrait; margin: 8mm; }
-    html, body {
-      height: auto !important;
-      overflow: visible !important;
-      background: #fff !important;
-    }
-    .app, .drop-overlay, .help-popover, .toast { display: none !important; }
-    .print-container { display: block !important; }
-    .print-sheet {
-      width: 194mm;
-      height: 281mm;
-      padding: 0 1mm;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-start;
-      page-break-after: always;
-      break-after: page;
-      overflow: hidden;
-    }
-    .print-sheet:last-of-type {
-      page-break-after: auto;
-      break-after: auto;
-    }
-    .print-sheet h2 {
-      font-size: 10.5pt;
-      font-weight: 600;
-      margin: 0 0 1.5mm 0;
-      padding-bottom: 1.5mm;
-      border-bottom: 0.4mm solid #c9cfe0;
-      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
-      color: #1f2333;
-    }
-    .print-sheet h2 .sheet-group {
-      font-size: 8pt;
-      font-weight: 400;
-      text-transform: uppercase;
-      letter-spacing: 0.4pt;
-      color: #6b7a99;
-      margin-right: 2mm;
-    }
-    .print-canvas {
-      flex: 1 1 auto;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .print-canvas img {
-      max-width: 100%;
-      max-height: 100%;
-      width: auto;
-      height: auto;
-    }
-  }
-</style>
-</head>
-<body>
-
-<div class="app">
-  <!-- Top toolbar -->
-  <header class="topbar" role="toolbar" aria-label="Viewer controls">
-    <div class="brand" title="Standalone SVG Diagram Viewer">
-      <span class="brand-badge">SV</span>
-      <span>Diagram Viewer</span>
-    </div>
-
-    <div class="sep"></div>
-
-    <!-- Group filter (shown when multiple groups/folders exist) -->
-    <select class="filter-select hidden" id="groupFilter" aria-label="Filter by folder or group"></select>
-
-    <!-- Prev / Next navigation -->
-    <div class="group" role="group" aria-label="Navigation">
-      <button class="seg-btn" id="prevBtn" title="Previous diagram (←)" disabled>‹ Prev</button>
-      <button class="seg-btn" id="nextBtn" title="Next diagram (→)" disabled>Next ›</button>
-    </div>
-
-    <div class="sep"></div>
-
-    <!-- Compare mode -->
-    <button class="btn" id="compareBtn" title="Compare 2 diagrams side by side (C)">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
-      Compare
-    </button>
-
-    <div class="compare-controls" id="compareControls">
-      <button class="btn" id="swapBtn" title="Swap left and right panes">⇄ Swap</button>
-      <button class="btn active" id="syncBtn" title="Sync zoom and scroll between panes">Sync</button>
-    </div>
-
-    <div class="sep"></div>
-
-    <!-- Zoom controls -->
-    <div class="group" role="group" aria-label="Zoom">
-      <button class="seg-btn" id="zoomOutBtn" title="Zoom out (-)">−</button>
-      <span class="zoom-val" id="zoomVal">100%</span>
-      <button class="seg-btn" id="zoomInBtn" title="Zoom in (+)">+</button>
-    </div>
-
-    <div class="group" role="group" aria-label="Fit modes">
-      <button class="seg-btn" id="fitAllBtn" title="Fit entire diagram to screen (F)">Fit</button>
-      <button class="seg-btn" id="fitWidthBtn" title="Fit diagram to width (W)">Width</button>
-      <button class="seg-btn" id="zoom100Btn" title="Actual size 100% (0)">1:1</button>
-    </div>
-
-    <button class="btn" id="wheelModeBtn" title="Toggle wheel behavior (Ctrl+Wheel always zooms)">
-      Wheel: Scroll
-    </button>
-
-    <div class="spacer"></div>
-
-    <!-- Canvas background selector -->
-    <div class="group" id="bgGroup" role="group" aria-label="Canvas background">
-      <button class="seg-btn active" data-bg="white" title="White background"><span class="bg-swatch white"></span></button>
-      <button class="seg-btn" data-bg="gray" title="Soft gray background"><span class="bg-swatch gray"></span></button>
-      <button class="seg-btn" data-bg="dots" title="Technical dot grid"><span class="bg-swatch dots"></span></button>
-    </div>
-
-    <div class="sep"></div>
-
-    <!-- Load, Print, Help -->
-    <button class="btn" id="loadFilesBtn" title="Select local .svg files">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-      Open SVGs
-    </button>
-    <button class="btn" id="loadFolderBtn" title="Select a folder containing .svg files">Folder</button>
-    <button class="btn" id="clearBtn" title="Clear loaded diagrams" style="display:none;">Clear</button>
-    <button class="btn" id="printBtn" title="Print loaded diagrams as A4 sheets">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-      Print A4
-    </button>
-    <button class="btn icon-only" id="helpBtn" title="Keyboard shortcuts (?)">?</button>
-  </header>
-
-  <!-- Workspace (1 or 2 panes) -->
-  <main class="workspace" id="workspace">
-    <section class="pane focused" id="pane0" data-pane="0">
-      <div class="pane-header">
-        <span class="pane-badge empty" id="badge0">Empty</span>
-        <span class="pane-title" id="title0">No diagram loaded</span>
-        <div class="pane-selects">
-          <select class="mini-select" id="selectDiagram0" aria-label="Select left pane diagram"></select>
+      @media print {
+        @page {
+          size: A4 portrait;
+          margin: 8mm;
+        }
+        html,
+        body {
+          height: auto !important;
+          overflow: visible !important;
+          background: #fff !important;
+        }
+        .app,
+        .drop-overlay,
+        .help-popover,
+        .toast {
+          display: none !important;
+        }
+        .print-container {
+          display: block !important;
+        }
+        .print-sheet {
+          width: 194mm;
+          height: 281mm;
+          padding: 0 1mm;
+          display: flex;
+          flex-direction: column;
+          justify-content: flex-start;
+          page-break-after: always;
+          break-after: page;
+          overflow: hidden;
+        }
+        .print-sheet:last-of-type {
+          page-break-after: auto;
+          break-after: auto;
+        }
+        .print-sheet h2 {
+          font-size: 10.5pt;
+          font-weight: 600;
+          margin: 0 0 1.5mm 0;
+          padding-bottom: 1.5mm;
+          border-bottom: 0.4mm solid #c9cfe0;
+          font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+          color: #1f2333;
+        }
+        .print-sheet h2 .sheet-group {
+          font-size: 8pt;
+          font-weight: 400;
+          text-transform: uppercase;
+          letter-spacing: 0.4pt;
+          color: #6b7a99;
+          margin-right: 2mm;
+        }
+        .print-canvas {
+          flex: 1 1 auto;
+          min-height: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .print-canvas img {
+          max-width: 100%;
+          max-height: 100%;
+          width: auto;
+          height: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Top toolbar -->
+      <header class="topbar" role="toolbar" aria-label="Viewer controls">
+        <div class="brand" title="Standalone SVG Diagram Viewer">
+          <span class="brand-badge">SV</span>
+          <span>Diagram Viewer</span>
         </div>
-      </div>
-      <div class="viewport bg-white" id="viewport0">
-        <div class="stage" id="stage0">
-          <img class="diagram-img hidden" id="img0" alt="" draggable="false">
-        </div>
-        <div class="empty-state visible" id="empty0"></div>
-      </div>
-    </section>
 
-    <div class="resizer" id="resizer" title="Drag to resize panes"></div>
+        <div class="sep"></div>
 
-    <section class="pane hidden" id="pane1" data-pane="1">
-      <div class="pane-header">
-        <span class="pane-badge empty" id="badge1">Empty</span>
-        <span class="pane-title" id="title1">No diagram loaded</span>
-        <div class="pane-selects">
-          <select class="mini-select" id="selectDiagram1" aria-label="Select right pane diagram"></select>
-        </div>
-      </div>
-      <div class="viewport bg-white" id="viewport1">
-        <div class="stage" id="stage1">
-          <img class="diagram-img hidden" id="img1" alt="" draggable="false">
-        </div>
-        <div class="empty-state visible" id="empty1"></div>
-      </div>
-    </section>
-  </main>
+        <!-- Group filter (shown when multiple groups/folders exist) -->
+        <select
+          class="filter-select hidden"
+          id="groupFilter"
+          aria-label="Filter by folder or group"
+        ></select>
 
-  <!-- Bottom status bar -->
-  <footer class="statusbar">
-    <div class="status-left">
-      <span class="status-file" id="statusFile">—</span>
-      <span id="statusDims">—</span>
-      <span id="statusZoom">100%</span>
+        <!-- Prev / Next navigation -->
+        <div class="group" role="group" aria-label="Navigation">
+          <button class="seg-btn" id="prevBtn" title="Previous diagram (←)" disabled>‹ Prev</button>
+          <button class="seg-btn" id="nextBtn" title="Next diagram (→)" disabled>Next ›</button>
+        </div>
+
+        <div class="sep"></div>
+
+        <!-- Compare mode -->
+        <button class="btn" id="compareBtn" title="Compare 2 diagrams side by side (C)">
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <line x1="12" y1="4" x2="12" y2="20" />
+          </svg>
+          Compare
+        </button>
+
+        <div class="compare-controls" id="compareControls">
+          <button class="btn" id="swapBtn" title="Swap left and right panes">⇄ Swap</button>
+          <button class="btn active" id="syncBtn" title="Sync zoom and scroll between panes">
+            Sync
+          </button>
+        </div>
+
+        <div class="sep"></div>
+
+        <!-- Zoom controls -->
+        <div class="group" role="group" aria-label="Zoom">
+          <button class="seg-btn" id="zoomOutBtn" title="Zoom out (-)">−</button>
+          <span class="zoom-val" id="zoomVal">100%</span>
+          <button class="seg-btn" id="zoomInBtn" title="Zoom in (+)">+</button>
+        </div>
+
+        <div class="group" role="group" aria-label="Fit modes">
+          <button class="seg-btn" id="fitAllBtn" title="Fit entire diagram to screen (F)">
+            Fit
+          </button>
+          <button class="seg-btn" id="fitWidthBtn" title="Fit diagram to width (W)">Width</button>
+          <button class="seg-btn" id="zoom100Btn" title="Actual size 100% (0)">1:1</button>
+        </div>
+
+        <button
+          class="btn"
+          id="wheelModeBtn"
+          title="Toggle wheel behavior (Ctrl+Wheel always zooms)"
+        >
+          Wheel: Scroll
+        </button>
+
+        <div class="spacer"></div>
+
+        <!-- Canvas background selector -->
+        <div class="group" id="bgGroup" role="group" aria-label="Canvas background">
+          <button class="seg-btn active" data-bg="white" title="White background">
+            <span class="bg-swatch white"></span>
+          </button>
+          <button class="seg-btn" data-bg="gray" title="Soft gray background">
+            <span class="bg-swatch gray"></span>
+          </button>
+          <button class="seg-btn" data-bg="dots" title="Technical dot grid">
+            <span class="bg-swatch dots"></span>
+          </button>
+        </div>
+
+        <div class="sep"></div>
+
+        <!-- Load, Print, Help -->
+        <button class="btn" id="loadFilesBtn" title="Select local .svg files">
+          <svg
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          Open SVGs
+        </button>
+        <button class="btn" id="loadFolderBtn" title="Select a folder containing .svg files">
+          Folder
+        </button>
+        <button class="btn" id="clearBtn" title="Clear loaded diagrams" style="display: none">
+          Clear
+        </button>
+        <button class="btn" id="printBtn" title="Print loaded diagrams as A4 sheets">
+          <svg
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <polyline points="6 9 6 2 18 2 18 9" />
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+            <rect x="6" y="14" width="12" height="8" />
+          </svg>
+          Print A4
+        </button>
+        <button class="btn icon-only" id="helpBtn" title="Keyboard shortcuts (?)">?</button>
+      </header>
+
+      <!-- Workspace (1 or 2 panes) -->
+      <main class="workspace" id="workspace">
+        <section class="pane focused" id="pane0" data-pane="0">
+          <div class="pane-header">
+            <span class="pane-badge empty" id="badge0">Empty</span>
+            <span class="pane-title" id="title0">No diagram loaded</span>
+            <div class="pane-selects">
+              <select
+                class="mini-select"
+                id="selectDiagram0"
+                aria-label="Select left pane diagram"
+              ></select>
+            </div>
+          </div>
+          <div class="viewport bg-white" id="viewport0">
+            <div class="stage" id="stage0">
+              <img class="diagram-img hidden" id="img0" alt="" draggable="false" />
+            </div>
+            <div class="empty-state visible" id="empty0"></div>
+          </div>
+        </section>
+
+        <div class="resizer" id="resizer" title="Drag to resize panes"></div>
+
+        <section class="pane hidden" id="pane1" data-pane="1">
+          <div class="pane-header">
+            <span class="pane-badge empty" id="badge1">Empty</span>
+            <span class="pane-title" id="title1">No diagram loaded</span>
+            <div class="pane-selects">
+              <select
+                class="mini-select"
+                id="selectDiagram1"
+                aria-label="Select right pane diagram"
+              ></select>
+            </div>
+          </div>
+          <div class="viewport bg-white" id="viewport1">
+            <div class="stage" id="stage1">
+              <img class="diagram-img hidden" id="img1" alt="" draggable="false" />
+            </div>
+            <div class="empty-state visible" id="empty1"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom status bar -->
+      <footer class="statusbar">
+        <div class="status-left">
+          <span class="status-file" id="statusFile">—</span>
+          <span id="statusDims">—</span>
+          <span id="statusZoom">100%</span>
+        </div>
+        <div class="status-right">
+          <span id="statusHint">Drag to pan · Double-click: Fit / Width · Ctrl+Wheel: Zoom</span>
+          <span class="status-counter" id="statusCounter">0 SVGs loaded</span>
+        </div>
+      </footer>
     </div>
-    <div class="status-right">
-      <span id="statusHint">Drag to pan · Double-click: Fit / Width · Ctrl+Wheel: Zoom</span>
-      <span class="status-counter" id="statusCounter">0 SVGs loaded</span>
+
+    <input type="file" id="fileInput" accept=".svg,image/svg+xml" multiple hidden />
+    <input type="file" id="folderInput" webkitdirectory directory multiple hidden />
+
+    <div class="drop-overlay" id="dropOverlay">
+      <div class="drop-box">
+        <h2>Drop your SVG files here</h2>
+        <p>Files are opened locally in your browser — nothing is uploaded</p>
+      </div>
     </div>
-  </footer>
-</div>
 
-<input type="file" id="fileInput" accept=".svg,image/svg+xml" multiple hidden>
-<input type="file" id="folderInput" webkitdirectory directory multiple hidden>
+    <!-- Keyboard shortcuts popover -->
+    <div class="help-popover" id="helpPopover" role="dialog" aria-label="Keyboard shortcuts">
+      <h4>
+        Keyboard shortcuts
+        <button
+          class="btn icon-only"
+          id="closeHelpBtn"
+          style="height: 22px; width: 22px; font-size: 14px"
+        >
+          ×
+        </button>
+      </h4>
+      <div class="shortcut-list">
+        <div><kbd>1</kbd> – <kbd>9</kbd></div>
+        <div>Jump to diagram by position</div>
+        <div><kbd>←</kbd> / <kbd>→</kbd></div>
+        <div>Previous / next diagram</div>
+        <div><kbd>C</kbd></div>
+        <div>Toggle Compare mode (2 panes)</div>
+        <div><kbd>F</kbd></div>
+        <div>Fit entire diagram to screen</div>
+        <div><kbd>W</kbd></div>
+        <div>Fit diagram to width</div>
+        <div><kbd>0</kbd></div>
+        <div>Zoom 100% (1:1)</div>
+        <div><kbd>+</kbd> / <kbd>−</kbd></div>
+        <div>Zoom in / out</div>
+        <div><kbd>?</kbd></div>
+        <div>Show / hide this help</div>
+      </div>
+    </div>
 
-<div class="drop-overlay" id="dropOverlay">
-  <div class="drop-box">
-    <h2>Drop your SVG files here</h2>
-    <p>Files are opened locally in your browser — nothing is uploaded</p>
-  </div>
-</div>
+    <div class="toast" id="toast"></div>
+    <div class="print-container" id="printContainer"></div>
 
-<!-- Keyboard shortcuts popover -->
-<div class="help-popover" id="helpPopover" role="dialog" aria-label="Keyboard shortcuts">
-  <h4>
-    Keyboard shortcuts
-    <button class="btn icon-only" id="closeHelpBtn" style="height:22px;width:22px;font-size:14px;">×</button>
-  </h4>
-  <div class="shortcut-list">
-    <div><kbd>1</kbd> – <kbd>9</kbd></div><div>Jump to diagram by position</div>
-    <div><kbd>←</kbd> / <kbd>→</kbd></div><div>Previous / next diagram</div>
-    <div><kbd>C</kbd></div><div>Toggle Compare mode (2 panes)</div>
-    <div><kbd>F</kbd></div><div>Fit entire diagram to screen</div>
-    <div><kbd>W</kbd></div><div>Fit diagram to width</div>
-    <div><kbd>0</kbd></div><div>Zoom 100% (1:1)</div>
-    <div><kbd>+</kbd> / <kbd>−</kbd></div><div>Zoom in / out</div>
-    <div><kbd>?</kbd></div><div>Show / hide this help</div>
-  </div>
-</div>
+    <script>
+      (() => {
+        "use strict";
 
-<div class="toast" id="toast"></div>
-<div class="print-container" id="printContainer"></div>
-
-<script>
-(() => {
-  'use strict';
-
-  const SAMPLE_SVGS = [
-    {
-      filename: 'system-overview.svg',
-      group: 'Samples',
-      title: 'System overview (sample)',
-      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 300" width="820" height="300" font-family="Segoe UI, Arial, sans-serif">
+        const SAMPLE_SVGS = [
+          {
+            filename: "system-overview.svg",
+            group: "Samples",
+            title: "System overview (sample)",
+            svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 300" width="820" height="300" font-family="Segoe UI, Arial, sans-serif">
         <defs>
           <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
@@ -811,12 +979,12 @@
         <line x1="402" y1="147" x2="460" y2="147" stroke="#475569" stroke-width="1.6" marker-end="url(#arr)"/>
         <line x1="602" y1="147" x2="650" y2="147" stroke="#475569" stroke-width="1.6" marker-end="url(#arr)"/>
       </svg>`,
-    },
-    {
-      filename: 'request-sequence.svg',
-      group: 'Samples',
-      title: 'Request sequence (sample)',
-      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="Segoe UI, Arial, sans-serif">
+          },
+          {
+            filename: "request-sequence.svg",
+            group: "Samples",
+            title: "Request sequence (sample)",
+            svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="Segoe UI, Arial, sans-serif">
         <defs>
           <marker id="sarr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
             <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/>
@@ -841,149 +1009,154 @@
         <line x1="350" y1="258" x2="122" y2="258" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#sarr)"/>
         <text x="235" y="250" text-anchor="middle" font-size="11.5" fill="#0f172a">201 Created</text>
       </svg>`,
-    },
-  ];
+          },
+        ];
 
-  // Dynamic diagram catalog
-  const diagrams = new Map();
+        // Dynamic diagram catalog
+        const diagrams = new Map();
 
-  const state = {
-    comparing: false,
-    sync: true,
-    activePane: 0,
-    activeGroup: '__all__',
-    wheelMode: 'scroll',
-    bg: 'white',
-    splitPercent: 50,
-    panes: [
-      { diagramId: null, scale: 1, fitMode: 'width' },
-      { diagramId: null, scale: 1, fitMode: 'width' },
-    ],
-  };
+        const state = {
+          comparing: false,
+          sync: true,
+          activePane: 0,
+          activeGroup: "__all__",
+          wheelMode: "scroll",
+          bg: "white",
+          splitPercent: 50,
+          panes: [
+            { diagramId: null, scale: 1, fitMode: "width" },
+            { diagramId: null, scale: 1, fitMode: "width" },
+          ],
+        };
 
-  let isSyncingScroll = false;
-  let toastTimer = null;
+        let isSyncingScroll = false;
+        let toastTimer = null;
 
-  const $ = id => document.getElementById(id);
-  const workspace = $('workspace');
-  const resizer = $('resizer');
-  const paneEls = [$('pane0'), $('pane1')];
-  const viewportEls = [$('viewport0'), $('viewport1')];
-  const imgEls = [$('img0'), $('img1')];
-  const emptyEls = [$('empty0'), $('empty1')];
-  const badgeEls = [$('badge0'), $('badge1')];
-  const titleEls = [$('title0'), $('title1')];
-  const selectEls = [$('selectDiagram0'), $('selectDiagram1')];
-  const groupFilter = $('groupFilter');
+        const $ = (id) => document.getElementById(id);
+        const workspace = $("workspace");
+        const resizer = $("resizer");
+        const paneEls = [$("pane0"), $("pane1")];
+        const viewportEls = [$("viewport0"), $("viewport1")];
+        const imgEls = [$("img0"), $("img1")];
+        const emptyEls = [$("empty0"), $("empty1")];
+        const badgeEls = [$("badge0"), $("badge1")];
+        const titleEls = [$("title0"), $("title1")];
+        const selectEls = [$("selectDiagram0"), $("selectDiagram1")];
+        const groupFilter = $("groupFilter");
 
-  function escapeHtml(s) {
-    return String(s || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
+        function escapeHtml(s) {
+          return String(s || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
 
-  function showToast(msg) {
-    const t = $('toast');
-    t.textContent = msg;
-    t.classList.add('visible');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('visible'), 2600);
-  }
+        function showToast(msg) {
+          const t = $("toast");
+          t.textContent = msg;
+          t.classList.add("visible");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => t.classList.remove("visible"), 2600);
+        }
 
-  function clamp(val, min, max) {
-    return Math.min(max, Math.max(min, val));
-  }
+        function clamp(val, min, max) {
+          return Math.min(max, Math.max(min, val));
+        }
 
-  function getAllDiagrams() {
-    return Array.from(diagrams.values());
-  }
+        function getAllDiagrams() {
+          return Array.from(diagrams.values());
+        }
 
-  function getVisibleDiagrams() {
-    const all = getAllDiagrams();
-    if (state.activeGroup === '__all__') return all;
-    return all.filter(d => d.group === state.activeGroup);
-  }
+        function getVisibleDiagrams() {
+          const all = getAllDiagrams();
+          if (state.activeGroup === "__all__") return all;
+          return all.filter((d) => d.group === state.activeGroup);
+        }
 
-  function getGroups() {
-    const set = new Set();
-    diagrams.forEach(d => set.add(d.group));
-    return Array.from(set).sort();
-  }
+        function getGroups() {
+          const set = new Set();
+          diagrams.forEach((d) => set.add(d.group));
+          return Array.from(set).sort();
+        }
 
-  function refreshGroupFilter() {
-    const groups = getGroups();
-    if (groups.length <= 1) {
-      state.activeGroup = '__all__';
-      groupFilter.classList.add('hidden');
-      groupFilter.innerHTML = '';
-      return;
-    }
-    if (state.activeGroup !== '__all__' && !groups.includes(state.activeGroup)) {
-      state.activeGroup = '__all__';
-    }
-    groupFilter.classList.remove('hidden');
-    groupFilter.innerHTML = [
-      `<option value="__all__">All folders (${diagrams.size})</option>`,
-      ...groups.map(g => {
-        const count = getAllDiagrams().filter(d => d.group === g).length;
-        return `<option value="${escapeHtml(g)}">${escapeHtml(g)} (${count})</option>`;
-      }),
-    ].join('');
-    groupFilter.value = state.activeGroup;
-  }
+        function refreshGroupFilter() {
+          const groups = getGroups();
+          if (groups.length <= 1) {
+            state.activeGroup = "__all__";
+            groupFilter.classList.add("hidden");
+            groupFilter.innerHTML = "";
+            return;
+          }
+          if (state.activeGroup !== "__all__" && !groups.includes(state.activeGroup)) {
+            state.activeGroup = "__all__";
+          }
+          groupFilter.classList.remove("hidden");
+          groupFilter.innerHTML = [
+            `<option value="__all__">All folders (${diagrams.size})</option>`,
+            ...groups.map((g) => {
+              const count = getAllDiagrams().filter((d) => d.group === g).length;
+              return `<option value="${escapeHtml(g)}">${escapeHtml(g)} (${count})</option>`;
+            }),
+          ].join("");
+          groupFilter.value = state.activeGroup;
+        }
 
-  function populateSelects() {
-    const visible = getVisibleDiagrams();
-    selectEls.forEach((sel, idx) => {
-      if (!visible.length) {
-        sel.innerHTML = '<option value="">No SVGs loaded</option>';
-        sel.disabled = true;
-        return;
-      }
-      sel.disabled = false;
-      sel.innerHTML = visible
-        .map(d => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.group)} · ${escapeHtml(d.title)}</option>`)
-        .join('');
-      const current = state.panes[idx].diagramId;
-      if (current && visible.some(d => d.id === current)) {
-        sel.value = current;
-      }
-    });
-  }
+        function populateSelects() {
+          const visible = getVisibleDiagrams();
+          selectEls.forEach((sel, idx) => {
+            if (!visible.length) {
+              sel.innerHTML = '<option value="">No SVGs loaded</option>';
+              sel.disabled = true;
+              return;
+            }
+            sel.disabled = false;
+            sel.innerHTML = visible
+              .map(
+                (d) =>
+                  `<option value="${escapeHtml(d.id)}">${escapeHtml(d.group)} · ${escapeHtml(d.title)}</option>`,
+              )
+              .join("");
+            const current = state.panes[idx].diagramId;
+            if (current && visible.some((d) => d.id === current)) {
+              sel.value = current;
+            }
+          });
+        }
 
-  function updateLoadedCounter() {
-    const count = diagrams.size;
-    $('statusCounter').textContent = `${count} SVG${count === 1 ? '' : 's'} loaded`;
-    $('statusCounter').classList.toggle('has-files', count > 0);
-    $('clearBtn').style.display = count > 0 ? 'inline-flex' : 'none';
-    const hasNav = getVisibleDiagrams().length > 1;
-    $('prevBtn').disabled = !hasNav;
-    $('nextBtn').disabled = !hasNav;
-  }
+        function updateLoadedCounter() {
+          const count = diagrams.size;
+          $("statusCounter").textContent = `${count} SVG${count === 1 ? "" : "s"} loaded`;
+          $("statusCounter").classList.toggle("has-files", count > 0);
+          $("clearBtn").style.display = count > 0 ? "inline-flex" : "none";
+          const hasNav = getVisibleDiagrams().length > 1;
+          $("prevBtn").disabled = !hasNav;
+          $("nextBtn").disabled = !hasNav;
+        }
 
-  function renderEmptyState(paneIdx) {
-    const container = emptyEls[paneIdx];
-    const pane = state.panes[paneIdx];
-    const meta = pane.diagramId ? diagrams.get(pane.diagramId) : null;
+        function renderEmptyState(paneIdx) {
+          const container = emptyEls[paneIdx];
+          const pane = state.panes[paneIdx];
+          const meta = pane.diagramId ? diagrams.get(pane.diagramId) : null;
 
-    if (meta && meta.status === 'loaded') {
-      container.classList.remove('visible');
-      return;
-    }
+          if (meta && meta.status === "loaded") {
+            container.classList.remove("visible");
+            return;
+          }
 
-    container.innerHTML = `
+          container.innerHTML = `
       <div class="empty-card">
         <div class="empty-icon">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
           </svg>
         </div>
-        <h3>${meta ? 'Could not load SVG' : 'Open SVG diagrams'}</h3>
-        <p>${meta
-          ? `Failed to render <code>${escapeHtml(meta.filename)}</code>. Choose another file or drop new <code>.svg</code> files below.`
-          : 'Select one or more local <code>.svg</code> files or a folder. Nothing leaves your browser.'}</p>
+        <h3>${meta ? "Could not load SVG" : "Open SVG diagrams"}</h3>
+        <p>${
+          meta
+            ? `Failed to render <code>${escapeHtml(meta.filename)}</code>. Choose another file or drop new <code>.svg</code> files below.`
+            : "Select one or more local <code>.svg</code> files or a folder. Nothing leaves your browser."
+        }</p>
         <div class="empty-actions">
           <button class="btn primary" data-action="pick-files">Select SVG files</button>
           <button class="btn" data-action="pick-folder">Select folder</button>
@@ -995,541 +1168,579 @@
       </div>
     `;
 
-    container.querySelector('[data-action="pick-files"]').onclick = () => $('fileInput').click();
-    container.querySelector('[data-action="pick-folder"]').onclick = () => $('folderInput').click();
-    container.querySelector('[data-action="load-samples"]').onclick = loadSamples;
-    container.classList.add('visible');
-  }
+          container.querySelector('[data-action="pick-files"]').onclick = () =>
+            $("fileInput").click();
+          container.querySelector('[data-action="pick-folder"]').onclick = () =>
+            $("folderInput").click();
+          container.querySelector('[data-action="load-samples"]').onclick = loadSamples;
+          container.classList.add("visible");
+        }
 
-  function loadPane(paneIdx, diagramId, preserveScale = false) {
-    const badge = badgeEls[paneIdx];
-    const title = titleEls[paneIdx];
-    const img = imgEls[paneIdx];
-    const vp = viewportEls[paneIdx];
+        function loadPane(paneIdx, diagramId, preserveScale = false) {
+          const badge = badgeEls[paneIdx];
+          const title = titleEls[paneIdx];
+          const img = imgEls[paneIdx];
+          const vp = viewportEls[paneIdx];
 
-    if (!diagramId || !diagrams.has(diagramId)) {
-      state.panes[paneIdx].diagramId = null;
-      badge.className = 'pane-badge empty';
-      badge.textContent = 'Empty';
-      title.textContent = 'No diagram loaded';
-      title.title = '';
-      img.classList.add('hidden');
-      img.removeAttribute('src');
-      renderEmptyState(paneIdx);
-      updateUI();
-      return;
-    }
+          if (!diagramId || !diagrams.has(diagramId)) {
+            state.panes[paneIdx].diagramId = null;
+            badge.className = "pane-badge empty";
+            badge.textContent = "Empty";
+            title.textContent = "No diagram loaded";
+            title.title = "";
+            img.classList.add("hidden");
+            img.removeAttribute("src");
+            renderEmptyState(paneIdx);
+            updateUI();
+            return;
+          }
 
-    const meta = diagrams.get(diagramId);
-    state.panes[paneIdx].diagramId = diagramId;
-    badge.className = 'pane-badge';
-    badge.textContent = meta.group;
-    title.textContent = meta.title;
-    title.title = meta.filename;
-    selectEls[paneIdx].value = diagramId;
+          const meta = diagrams.get(diagramId);
+          state.panes[paneIdx].diagramId = diagramId;
+          badge.className = "pane-badge";
+          badge.textContent = meta.group;
+          title.textContent = meta.title;
+          title.title = meta.filename;
+          selectEls[paneIdx].value = diagramId;
 
-    img.onload = () => {
-      meta.status = 'loaded';
-      meta.naturalWidth = img.naturalWidth || 1000;
-      meta.naturalHeight = img.naturalHeight || 700;
-      img.classList.remove('hidden');
-      emptyEls[paneIdx].classList.remove('visible');
+          img.onload = () => {
+            meta.status = "loaded";
+            meta.naturalWidth = img.naturalWidth || 1000;
+            meta.naturalHeight = img.naturalHeight || 700;
+            img.classList.remove("hidden");
+            emptyEls[paneIdx].classList.remove("visible");
 
-      if (preserveScale) {
-        applyScale(paneIdx, state.panes[paneIdx].scale);
-      } else {
-        fitPane(paneIdx, meta.naturalWidth > meta.naturalHeight * 1.4 ? 'all' : 'width');
-        vp.scrollTop = 0;
-        vp.scrollLeft = 0;
-      }
-      updateUI();
-    };
+            if (preserveScale) {
+              applyScale(paneIdx, state.panes[paneIdx].scale);
+            } else {
+              fitPane(paneIdx, meta.naturalWidth > meta.naturalHeight * 1.4 ? "all" : "width");
+              vp.scrollTop = 0;
+              vp.scrollLeft = 0;
+            }
+            updateUI();
+          };
 
-    img.onerror = () => {
-      meta.status = 'error';
-      img.classList.add('hidden');
-      renderEmptyState(paneIdx);
-      updateUI();
-    };
+          img.onerror = () => {
+            meta.status = "error";
+            img.classList.add("hidden");
+            renderEmptyState(paneIdx);
+            updateUI();
+          };
 
-    img.alt = meta.title;
-    img.src = meta.src;
-    updateUI();
-  }
+          img.alt = meta.title;
+          img.src = meta.src;
+          updateUI();
+        }
 
-  function applyScale(paneIdx, newScale, anchorClientX = null, anchorClientY = null) {
-    const pane = state.panes[paneIdx];
-    const meta = pane.diagramId ? diagrams.get(pane.diagramId) : null;
-    if (!meta || meta.status !== 'loaded' || !meta.naturalWidth) return;
+        function applyScale(paneIdx, newScale, anchorClientX = null, anchorClientY = null) {
+          const pane = state.panes[paneIdx];
+          const meta = pane.diagramId ? diagrams.get(pane.diagramId) : null;
+          if (!meta || meta.status !== "loaded" || !meta.naturalWidth) return;
 
-    const vp = viewportEls[paneIdx];
-    const img = imgEls[paneIdx];
-    const clamped = clamp(newScale, 0.1, 6.0);
+          const vp = viewportEls[paneIdx];
+          const img = imgEls[paneIdx];
+          const clamped = clamp(newScale, 0.1, 6.0);
 
-    let relX = 0.5;
-    let relY = 0.5;
-    let offsetX = 0;
-    let offsetY = 0;
-    const rect = vp.getBoundingClientRect();
-    const imgRect = img.getBoundingClientRect();
+          let relX = 0.5;
+          let relY = 0.5;
+          let offsetX = 0;
+          let offsetY = 0;
+          const rect = vp.getBoundingClientRect();
+          const imgRect = img.getBoundingClientRect();
 
-    if (anchorClientX !== null && anchorClientY !== null) {
-      offsetX = anchorClientX - rect.left;
-      offsetY = anchorClientY - rect.top;
-      relX = (anchorClientX - imgRect.left) / (imgRect.width || 1);
-      relY = (anchorClientY - imgRect.top) / (imgRect.height || 1);
-    }
+          if (anchorClientX !== null && anchorClientY !== null) {
+            offsetX = anchorClientX - rect.left;
+            offsetY = anchorClientY - rect.top;
+            relX = (anchorClientX - imgRect.left) / (imgRect.width || 1);
+            relY = (anchorClientY - imgRect.top) / (imgRect.height || 1);
+          }
 
-    pane.scale = clamped;
-    img.style.width = `${Math.round(meta.naturalWidth * clamped)}px`;
-    img.style.height = `${Math.round(meta.naturalHeight * clamped)}px`;
+          pane.scale = clamped;
+          img.style.width = `${Math.round(meta.naturalWidth * clamped)}px`;
+          img.style.height = `${Math.round(meta.naturalHeight * clamped)}px`;
 
-    if (anchorClientX !== null && anchorClientY !== null) {
-      const newImgRect = img.getBoundingClientRect();
-      vp.scrollLeft = img.offsetLeft + relX * newImgRect.width - offsetX;
-      vp.scrollTop = img.offsetTop + relY * newImgRect.height - offsetY;
-    }
+          if (anchorClientX !== null && anchorClientY !== null) {
+            const newImgRect = img.getBoundingClientRect();
+            vp.scrollLeft = img.offsetLeft + relX * newImgRect.width - offsetX;
+            vp.scrollTop = img.offsetTop + relY * newImgRect.height - offsetY;
+          }
 
-    if (paneIdx === state.activePane) updateZoomDisplay();
-  }
+          if (paneIdx === state.activePane) updateZoomDisplay();
+        }
 
-  function fitPane(paneIdx, mode) {
-    const pane = state.panes[paneIdx];
-    const meta = pane.diagramId ? diagrams.get(pane.diagramId) : null;
-    if (!meta || meta.status !== 'loaded' || !meta.naturalWidth) return;
+        function fitPane(paneIdx, mode) {
+          const pane = state.panes[paneIdx];
+          const meta = pane.diagramId ? diagrams.get(pane.diagramId) : null;
+          if (!meta || meta.status !== "loaded" || !meta.naturalWidth) return;
 
-    const vp = viewportEls[paneIdx];
-    const pad = 56;
-    const availW = Math.max(100, vp.clientWidth - pad);
-    const availH = Math.max(100, vp.clientHeight - pad);
+          const vp = viewportEls[paneIdx];
+          const pad = 56;
+          const availW = Math.max(100, vp.clientWidth - pad);
+          const availH = Math.max(100, vp.clientHeight - pad);
 
-    let scale = 1;
-    if (mode === 'all') {
-      scale = Math.min(availW / meta.naturalWidth, availH / meta.naturalHeight);
-    } else if (mode === 'width') {
-      scale = Math.min(availW / meta.naturalWidth, 1.5);
-    }
+          let scale = 1;
+          if (mode === "all") {
+            scale = Math.min(availW / meta.naturalWidth, availH / meta.naturalHeight);
+          } else if (mode === "width") {
+            scale = Math.min(availW / meta.naturalWidth, 1.5);
+          }
 
-    pane.fitMode = mode;
-    applyScale(paneIdx, scale);
-    if (mode === 'width') {
-      vp.scrollTop = 0;
-      vp.scrollLeft = 0;
-    }
-  }
+          pane.fitMode = mode;
+          applyScale(paneIdx, scale);
+          if (mode === "width") {
+            vp.scrollTop = 0;
+            vp.scrollLeft = 0;
+          }
+        }
 
-  function applyZoomAction(fn) {
-    if (state.comparing && state.sync) {
-      fn(0);
-      fn(1);
-    } else {
-      fn(state.activePane);
-    }
-    updateZoomDisplay();
-  }
+        function applyZoomAction(fn) {
+          if (state.comparing && state.sync) {
+            fn(0);
+            fn(1);
+          } else {
+            fn(state.activePane);
+          }
+          updateZoomDisplay();
+        }
 
-  function updateUI() {
-    const active = state.panes[state.activePane];
-    const meta = active.diagramId ? diagrams.get(active.diagramId) : null;
+        function updateUI() {
+          const active = state.panes[state.activePane];
+          const meta = active.diagramId ? diagrams.get(active.diagramId) : null;
 
-    paneEls.forEach((el, i) => el.classList.toggle('focused', i === state.activePane));
-    $('compareBtn').classList.toggle('active', state.comparing);
-    $('compareControls').classList.toggle('visible', state.comparing);
-    workspace.classList.toggle('comparing', state.comparing);
-    paneEls[1].classList.toggle('hidden', !state.comparing);
-    $('syncBtn').classList.toggle('active', state.sync);
+          paneEls.forEach((el, i) => el.classList.toggle("focused", i === state.activePane));
+          $("compareBtn").classList.toggle("active", state.comparing);
+          $("compareControls").classList.toggle("visible", state.comparing);
+          workspace.classList.toggle("comparing", state.comparing);
+          paneEls[1].classList.toggle("hidden", !state.comparing);
+          $("syncBtn").classList.toggle("active", state.sync);
 
-    $('wheelModeBtn').textContent = state.wheelMode === 'scroll' ? 'Wheel: Scroll' : 'Wheel: Zoom';
-    $('wheelModeBtn').classList.toggle('active', state.wheelMode === 'zoom');
+          $("wheelModeBtn").textContent =
+            state.wheelMode === "scroll" ? "Wheel: Scroll" : "Wheel: Zoom";
+          $("wheelModeBtn").classList.toggle("active", state.wheelMode === "zoom");
 
-    $('statusFile').textContent = meta ? meta.filename : '—';
-    $('statusDims').textContent = meta && meta.status === 'loaded'
-      ? `${meta.naturalWidth} × ${meta.naturalHeight} px`
-      : '—';
-    updateZoomDisplay();
-    updateLoadedCounter();
-  }
+          $("statusFile").textContent = meta ? meta.filename : "—";
+          $("statusDims").textContent =
+            meta && meta.status === "loaded"
+              ? `${meta.naturalWidth} × ${meta.naturalHeight} px`
+              : "—";
+          updateZoomDisplay();
+          updateLoadedCounter();
+        }
 
-  function updateZoomDisplay() {
-    const pct = Math.round(state.panes[state.activePane].scale * 100);
-    $('zoomVal').textContent = `${pct}%`;
-    $('statusZoom').textContent = `Zoom ${pct}%`;
-  }
+        function updateZoomDisplay() {
+          const pct = Math.round(state.panes[state.activePane].scale * 100);
+          $("zoomVal").textContent = `${pct}%`;
+          $("statusZoom").textContent = `Zoom ${pct}%`;
+        }
 
-  function toggleCompare(forceState = null) {
-    state.comparing = forceState !== null ? forceState : !state.comparing;
-    if (state.comparing) {
-      applySplit(state.splitPercent);
-      const visible = getVisibleDiagrams();
-      if (!state.panes[1].diagramId && visible.length) {
-        const pick = visible.length > 1 ? visible[1].id : visible[0].id;
-        loadPane(1, pick);
-      } else {
-        loadPane(1, state.panes[1].diagramId);
-      }
-    } else {
-      state.activePane = 0;
-      paneEls[0].style.flex = '1 1 100%';
-    }
-    updateUI();
-    setTimeout(() => {
-      fitPane(0, state.panes[0].fitMode || 'width');
-      if (state.comparing) fitPane(1, state.panes[1].fitMode || 'width');
-    }, 30);
-  }
+        function toggleCompare(forceState = null) {
+          state.comparing = forceState !== null ? forceState : !state.comparing;
+          if (state.comparing) {
+            applySplit(state.splitPercent);
+            const visible = getVisibleDiagrams();
+            if (!state.panes[1].diagramId && visible.length) {
+              const pick = visible.length > 1 ? visible[1].id : visible[0].id;
+              loadPane(1, pick);
+            } else {
+              loadPane(1, state.panes[1].diagramId);
+            }
+          } else {
+            state.activePane = 0;
+            paneEls[0].style.flex = "1 1 100%";
+          }
+          updateUI();
+          setTimeout(() => {
+            fitPane(0, state.panes[0].fitMode || "width");
+            if (state.comparing) fitPane(1, state.panes[1].fitMode || "width");
+          }, 30);
+        }
 
-  function applySplit(pct) {
-    state.splitPercent = clamp(pct, 20, 80);
-    paneEls[0].style.flex = `0 0 ${state.splitPercent}%`;
-    paneEls[1].style.flex = `1 1 ${100 - state.splitPercent}%`;
-  }
+        function applySplit(pct) {
+          state.splitPercent = clamp(pct, 20, 80);
+          paneEls[0].style.flex = `0 0 ${state.splitPercent}%`;
+          paneEls[1].style.flex = `1 1 ${100 - state.splitPercent}%`;
+        }
 
-  function syncScrollFrom(sourceIdx) {
-    if (!state.comparing || !state.sync || isSyncingScroll) return;
-    isSyncingScroll = true;
+        function syncScrollFrom(sourceIdx) {
+          if (!state.comparing || !state.sync || isSyncingScroll) return;
+          isSyncingScroll = true;
 
-    const src = viewportEls[sourceIdx];
-    const dst = viewportEls[sourceIdx === 0 ? 1 : 0];
-    const srcMaxX = src.scrollWidth - src.clientWidth;
-    const srcMaxY = src.scrollHeight - src.clientHeight;
-    const dstMaxX = dst.scrollWidth - dst.clientWidth;
-    const dstMaxY = dst.scrollHeight - dst.clientHeight;
+          const src = viewportEls[sourceIdx];
+          const dst = viewportEls[sourceIdx === 0 ? 1 : 0];
+          const srcMaxX = src.scrollWidth - src.clientWidth;
+          const srcMaxY = src.scrollHeight - src.clientHeight;
+          const dstMaxX = dst.scrollWidth - dst.clientWidth;
+          const dstMaxY = dst.scrollHeight - dst.clientHeight;
 
-    if (srcMaxX > 0 && dstMaxX > 0) dst.scrollLeft = (src.scrollLeft / srcMaxX) * dstMaxX;
-    if (srcMaxY > 0 && dstMaxY > 0) dst.scrollTop = (src.scrollTop / srcMaxY) * dstMaxY;
+          if (srcMaxX > 0 && dstMaxX > 0) dst.scrollLeft = (src.scrollLeft / srcMaxX) * dstMaxX;
+          if (srcMaxY > 0 && dstMaxY > 0) dst.scrollTop = (src.scrollTop / srcMaxY) * dstMaxY;
 
-    requestAnimationFrame(() => { isSyncingScroll = false; });
-  }
+          requestAnimationFrame(() => {
+            isSyncingScroll = false;
+          });
+        }
 
-  function stepDiagram(delta) {
-    const visible = getVisibleDiagrams();
-    if (!visible.length) return;
-    const cur = visible.findIndex(d => d.id === state.panes[state.activePane].diagramId);
-    const next = cur === -1 ? 0 : (cur + delta + visible.length) % visible.length;
-    loadPane(state.activePane, visible[next].id);
-  }
+        function stepDiagram(delta) {
+          const visible = getVisibleDiagrams();
+          if (!visible.length) return;
+          const cur = visible.findIndex((d) => d.id === state.panes[state.activePane].diagramId);
+          const next = cur === -1 ? 0 : (cur + delta + visible.length) % visible.length;
+          loadPane(state.activePane, visible[next].id);
+        }
 
-  function addDiagramEntry(entry) {
-    const existing = diagrams.get(entry.id);
-    if (existing && existing.isBlob) URL.revokeObjectURL(existing.src);
-    diagrams.set(entry.id, entry);
-  }
+        function addDiagramEntry(entry) {
+          const existing = diagrams.get(entry.id);
+          if (existing && existing.isBlob) URL.revokeObjectURL(existing.src);
+          diagrams.set(entry.id, entry);
+        }
 
-  function loadSamples() {
-    let firstId = null;
-    SAMPLE_SVGS.forEach(sample => {
-      const id = `sample:${sample.filename}`;
-      const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sample.svg);
-      addDiagramEntry({
-        id,
-        group: sample.group,
-        filename: sample.filename,
-        title: sample.title,
-        src: dataUrl,
-        isBlob: false,
-        status: 'pending',
-        naturalWidth: 0,
-        naturalHeight: 0,
-      });
-      if (!firstId) firstId = id;
-    });
+        function loadSamples() {
+          let firstId = null;
+          SAMPLE_SVGS.forEach((sample) => {
+            const id = `sample:${sample.filename}`;
+            const dataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(sample.svg);
+            addDiagramEntry({
+              id,
+              group: sample.group,
+              filename: sample.filename,
+              title: sample.title,
+              src: dataUrl,
+              isBlob: false,
+              status: "pending",
+              naturalWidth: 0,
+              naturalHeight: 0,
+            });
+            if (!firstId) firstId = id;
+          });
 
-    refreshGroupFilter();
-    populateSelects();
-    loadPane(0, firstId);
-    if (SAMPLE_SVGS.length > 1) {
-      state.panes[1].diagramId = `sample:${SAMPLE_SVGS[1].filename}`;
-      if (state.comparing) loadPane(1, state.panes[1].diagramId);
-    }
-    showToast(`Loaded ${SAMPLE_SVGS.length} sample SVGs`);
-  }
+          refreshGroupFilter();
+          populateSelects();
+          loadPane(0, firstId);
+          if (SAMPLE_SVGS.length > 1) {
+            state.panes[1].diagramId = `sample:${SAMPLE_SVGS[1].filename}`;
+            if (state.comparing) loadPane(1, state.panes[1].diagramId);
+          }
+          showToast(`Loaded ${SAMPLE_SVGS.length} sample SVGs`);
+        }
 
-  function handleLocalFiles(fileList) {
-    const files = Array.from(fileList).filter(f => f.name.toLowerCase().endsWith('.svg'));
-    if (!files.length) {
-      showToast('No .svg files found');
-      return;
-    }
+        function handleLocalFiles(fileList) {
+          const files = Array.from(fileList).filter((f) => f.name.toLowerCase().endsWith(".svg"));
+          if (!files.length) {
+            showToast("No .svg files found");
+            return;
+          }
 
-    let firstNewId = null;
-    let secondNewId = null;
+          let firstNewId = null;
+          let secondNewId = null;
 
-    files.forEach(file => {
-      const rel = file.webkitRelativePath || '';
-      const folder = rel.includes('/') ? rel.split('/')[0] : 'Local files';
-      const id = `${folder}/${file.name}`.toLowerCase();
-      const url = URL.createObjectURL(file);
+          files.forEach((file) => {
+            const rel = file.webkitRelativePath || "";
+            const folder = rel.includes("/") ? rel.split("/")[0] : "Local files";
+            const id = `${folder}/${file.name}`.toLowerCase();
+            const url = URL.createObjectURL(file);
 
-      addDiagramEntry({
-        id,
-        group: folder,
-        filename: rel || file.name,
-        title: file.name.replace(/\.svg$/i, ''),
-        src: url,
-        isBlob: true,
-        status: 'pending',
-        naturalWidth: 0,
-        naturalHeight: 0,
-      });
+            addDiagramEntry({
+              id,
+              group: folder,
+              filename: rel || file.name,
+              title: file.name.replace(/\.svg$/i, ""),
+              src: url,
+              isBlob: true,
+              status: "pending",
+              naturalWidth: 0,
+              naturalHeight: 0,
+            });
 
-      if (!firstNewId) firstNewId = id;
-      else if (!secondNewId) secondNewId = id;
-    });
+            if (!firstNewId) firstNewId = id;
+            else if (!secondNewId) secondNewId = id;
+          });
 
-    refreshGroupFilter();
-    populateSelects();
+          refreshGroupFilter();
+          populateSelects();
 
-    const visible = getVisibleDiagrams();
-    if (firstNewId && visible.some(d => d.id === firstNewId)) {
-      loadPane(state.activePane, firstNewId);
-    } else if (visible.length) {
-      loadPane(state.activePane, visible[0].id);
-    }
-    if (secondNewId && !state.panes[1].diagramId) {
-      state.panes[1].diagramId = secondNewId;
-      if (state.comparing) loadPane(1, secondNewId);
-    }
+          const visible = getVisibleDiagrams();
+          if (firstNewId && visible.some((d) => d.id === firstNewId)) {
+            loadPane(state.activePane, firstNewId);
+          } else if (visible.length) {
+            loadPane(state.activePane, visible[0].id);
+          }
+          if (secondNewId && !state.panes[1].diagramId) {
+            state.panes[1].diagramId = secondNewId;
+            if (state.comparing) loadPane(1, secondNewId);
+          }
 
-    showToast(`Loaded ${files.length} SVG file${files.length === 1 ? '' : 's'}`);
-  }
+          showToast(`Loaded ${files.length} SVG file${files.length === 1 ? "" : "s"}`);
+        }
 
-  function clearDiagrams() {
-    diagrams.forEach(d => {
-      if (d.isBlob) URL.revokeObjectURL(d.src);
-    });
-    diagrams.clear();
-    state.activeGroup = '__all__';
-    refreshGroupFilter();
-    populateSelects();
-    loadPane(0, null);
-    loadPane(1, null);
-    showToast('Cleared loaded diagrams');
-  }
+        function clearDiagrams() {
+          diagrams.forEach((d) => {
+            if (d.isBlob) URL.revokeObjectURL(d.src);
+          });
+          diagrams.clear();
+          state.activeGroup = "__all__";
+          refreshGroupFilter();
+          populateSelects();
+          loadPane(0, null);
+          loadPane(1, null);
+          showToast("Cleared loaded diagrams");
+        }
 
-  // Viewport interactions (pan, zoom, double-click)
-  viewportEls.forEach((vp, idx) => {
-    let isPanning = false;
-    let startX = 0;
-    let startY = 0;
-    let startScrollLeft = 0;
-    let startScrollTop = 0;
+        // Viewport interactions (pan, zoom, double-click)
+        viewportEls.forEach((vp, idx) => {
+          let isPanning = false;
+          let startX = 0;
+          let startY = 0;
+          let startScrollLeft = 0;
+          let startScrollTop = 0;
 
-    vp.addEventListener('mousedown', e => {
-      if (e.button !== 0 || e.target.closest('.empty-state')) return;
-      state.activePane = idx;
-      updateUI();
-      isPanning = true;
-      vp.classList.add('panning');
-      startX = e.clientX;
-      startY = e.clientY;
-      startScrollLeft = vp.scrollLeft;
-      startScrollTop = vp.scrollTop;
-      e.preventDefault();
-    });
+          vp.addEventListener("mousedown", (e) => {
+            if (e.button !== 0 || e.target.closest(".empty-state")) return;
+            state.activePane = idx;
+            updateUI();
+            isPanning = true;
+            vp.classList.add("panning");
+            startX = e.clientX;
+            startY = e.clientY;
+            startScrollLeft = vp.scrollLeft;
+            startScrollTop = vp.scrollTop;
+            e.preventDefault();
+          });
 
-    window.addEventListener('mousemove', e => {
-      if (!isPanning) return;
-      vp.scrollLeft = startScrollLeft - (e.clientX - startX);
-      vp.scrollTop = startScrollTop - (e.clientY - startY);
-    });
+          window.addEventListener("mousemove", (e) => {
+            if (!isPanning) return;
+            vp.scrollLeft = startScrollLeft - (e.clientX - startX);
+            vp.scrollTop = startScrollTop - (e.clientY - startY);
+          });
 
-    window.addEventListener('mouseup', () => {
-      if (!isPanning) return;
-      isPanning = false;
-      vp.classList.remove('panning');
-    });
+          window.addEventListener("mouseup", () => {
+            if (!isPanning) return;
+            isPanning = false;
+            vp.classList.remove("panning");
+          });
 
-    vp.addEventListener('wheel', e => {
-      if (e.target.closest('.empty-state')) return;
-      const shouldZoom = state.wheelMode === 'zoom' || e.ctrlKey || e.metaKey;
-      if (!shouldZoom) return;
+          vp.addEventListener(
+            "wheel",
+            (e) => {
+              if (e.target.closest(".empty-state")) return;
+              const shouldZoom = state.wheelMode === "zoom" || e.ctrlKey || e.metaKey;
+              if (!shouldZoom) return;
 
-      e.preventDefault();
-      state.activePane = idx;
-      const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-      const newScale = state.panes[idx].scale * factor;
-      applyScale(idx, newScale, e.clientX, e.clientY);
-      if (state.comparing && state.sync) {
-        const other = idx === 0 ? 1 : 0;
-        applyScale(other, newScale);
-        syncScrollFrom(idx);
-      }
-      updateUI();
-    }, { passive: false });
+              e.preventDefault();
+              state.activePane = idx;
+              const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+              const newScale = state.panes[idx].scale * factor;
+              applyScale(idx, newScale, e.clientX, e.clientY);
+              if (state.comparing && state.sync) {
+                const other = idx === 0 ? 1 : 0;
+                applyScale(other, newScale);
+                syncScrollFrom(idx);
+              }
+              updateUI();
+            },
+            { passive: false },
+          );
 
-    vp.addEventListener('dblclick', e => {
-      if (e.target.closest('.empty-state')) return;
-      const nextMode = state.panes[idx].fitMode === 'width' ? 'all' : 'width';
-      applyZoomAction(p => fitPane(p, nextMode));
-    });
+          vp.addEventListener("dblclick", (e) => {
+            if (e.target.closest(".empty-state")) return;
+            const nextMode = state.panes[idx].fitMode === "width" ? "all" : "width";
+            applyZoomAction((p) => fitPane(p, nextMode));
+          });
 
-    vp.addEventListener('scroll', () => syncScrollFrom(idx));
-  });
+          vp.addEventListener("scroll", () => syncScrollFrom(idx));
+        });
 
-  // Draggable splitter
-  (() => {
-    let dragging = false;
-    resizer.addEventListener('mousedown', e => {
-      dragging = true;
-      resizer.classList.add('dragging');
-      e.preventDefault();
-    });
-    window.addEventListener('mousemove', e => {
-      if (!dragging) return;
-      const rect = workspace.getBoundingClientRect();
-      applySplit(((e.clientX - rect.left) / rect.width) * 100);
-    });
-    window.addEventListener('mouseup', () => {
-      if (!dragging) return;
-      dragging = false;
-      resizer.classList.remove('dragging');
-    });
-  })();
+        // Draggable splitter
+        (() => {
+          let dragging = false;
+          resizer.addEventListener("mousedown", (e) => {
+            dragging = true;
+            resizer.classList.add("dragging");
+            e.preventDefault();
+          });
+          window.addEventListener("mousemove", (e) => {
+            if (!dragging) return;
+            const rect = workspace.getBoundingClientRect();
+            applySplit(((e.clientX - rect.left) / rect.width) * 100);
+          });
+          window.addEventListener("mouseup", () => {
+            if (!dragging) return;
+            dragging = false;
+            resizer.classList.remove("dragging");
+          });
+        })();
 
-  // Toolbar controls
-  groupFilter.addEventListener('change', () => {
-    state.activeGroup = groupFilter.value;
-    populateSelects();
-    const visible = getVisibleDiagrams();
-    if (visible.length && !visible.some(d => d.id === state.panes[state.activePane].diagramId)) {
-      loadPane(state.activePane, visible[0].id);
-    }
-    updateLoadedCounter();
-  });
+        // Toolbar controls
+        groupFilter.addEventListener("change", () => {
+          state.activeGroup = groupFilter.value;
+          populateSelects();
+          const visible = getVisibleDiagrams();
+          if (
+            visible.length &&
+            !visible.some((d) => d.id === state.panes[state.activePane].diagramId)
+          ) {
+            loadPane(state.activePane, visible[0].id);
+          }
+          updateLoadedCounter();
+        });
 
-  $('prevBtn').addEventListener('click', () => stepDiagram(-1));
-  $('nextBtn').addEventListener('click', () => stepDiagram(1));
-  $('compareBtn').addEventListener('click', () => toggleCompare());
-  $('syncBtn').addEventListener('click', () => {
-    state.sync = !state.sync;
-    updateUI();
-  });
-  $('swapBtn').addEventListener('click', () => {
-    const id0 = state.panes[0].diagramId;
-    const id1 = state.panes[1].diagramId;
-    loadPane(0, id1);
-    loadPane(1, id0);
-  });
+        $("prevBtn").addEventListener("click", () => stepDiagram(-1));
+        $("nextBtn").addEventListener("click", () => stepDiagram(1));
+        $("compareBtn").addEventListener("click", () => toggleCompare());
+        $("syncBtn").addEventListener("click", () => {
+          state.sync = !state.sync;
+          updateUI();
+        });
+        $("swapBtn").addEventListener("click", () => {
+          const id0 = state.panes[0].diagramId;
+          const id1 = state.panes[1].diagramId;
+          loadPane(0, id1);
+          loadPane(1, id0);
+        });
 
-  selectEls.forEach((sel, idx) => {
-    sel.addEventListener('change', () => {
-      state.activePane = idx;
-      loadPane(idx, sel.value);
-    });
-  });
+        selectEls.forEach((sel, idx) => {
+          sel.addEventListener("change", () => {
+            state.activePane = idx;
+            loadPane(idx, sel.value);
+          });
+        });
 
-  $('zoomInBtn').addEventListener('click', () => applyZoomAction(p => applyScale(p, state.panes[p].scale * 1.2)));
-  $('zoomOutBtn').addEventListener('click', () => applyZoomAction(p => applyScale(p, state.panes[p].scale / 1.2)));
-  $('fitAllBtn').addEventListener('click', () => applyZoomAction(p => fitPane(p, 'all')));
-  $('fitWidthBtn').addEventListener('click', () => applyZoomAction(p => fitPane(p, 'width')));
-  $('zoom100Btn').addEventListener('click', () => applyZoomAction(p => fitPane(p, '100')));
-  $('wheelModeBtn').addEventListener('click', () => {
-    state.wheelMode = state.wheelMode === 'scroll' ? 'zoom' : 'scroll';
-    updateUI();
-  });
+        $("zoomInBtn").addEventListener("click", () =>
+          applyZoomAction((p) => applyScale(p, state.panes[p].scale * 1.2)),
+        );
+        $("zoomOutBtn").addEventListener("click", () =>
+          applyZoomAction((p) => applyScale(p, state.panes[p].scale / 1.2)),
+        );
+        $("fitAllBtn").addEventListener("click", () => applyZoomAction((p) => fitPane(p, "all")));
+        $("fitWidthBtn").addEventListener("click", () =>
+          applyZoomAction((p) => fitPane(p, "width")),
+        );
+        $("zoom100Btn").addEventListener("click", () => applyZoomAction((p) => fitPane(p, "100")));
+        $("wheelModeBtn").addEventListener("click", () => {
+          state.wheelMode = state.wheelMode === "scroll" ? "zoom" : "scroll";
+          updateUI();
+        });
 
-  document.querySelectorAll('#bgGroup .seg-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      state.bg = btn.dataset.bg;
-      document.querySelectorAll('#bgGroup .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
-      viewportEls.forEach(vp => {
-        vp.classList.remove('bg-white', 'bg-gray', 'bg-dots');
-        vp.classList.add(`bg-${state.bg}`);
-      });
-    });
-  });
+        document.querySelectorAll("#bgGroup .seg-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.bg = btn.dataset.bg;
+            document
+              .querySelectorAll("#bgGroup .seg-btn")
+              .forEach((b) => b.classList.toggle("active", b === btn));
+            viewportEls.forEach((vp) => {
+              vp.classList.remove("bg-white", "bg-gray", "bg-dots");
+              vp.classList.add(`bg-${state.bg}`);
+            });
+          });
+        });
 
-  $('loadFilesBtn').addEventListener('click', () => $('fileInput').click());
-  $('loadFolderBtn').addEventListener('click', () => $('folderInput').click());
-  $('clearBtn').addEventListener('click', clearDiagrams);
-  $('fileInput').addEventListener('change', e => {
-    handleLocalFiles(e.target.files);
-    e.target.value = '';
-  });
-  $('folderInput').addEventListener('change', e => {
-    handleLocalFiles(e.target.files);
-    e.target.value = '';
-  });
+        $("loadFilesBtn").addEventListener("click", () => $("fileInput").click());
+        $("loadFolderBtn").addEventListener("click", () => $("folderInput").click());
+        $("clearBtn").addEventListener("click", clearDiagrams);
+        $("fileInput").addEventListener("change", (e) => {
+          handleLocalFiles(e.target.files);
+          e.target.value = "";
+        });
+        $("folderInput").addEventListener("change", (e) => {
+          handleLocalFiles(e.target.files);
+          e.target.value = "";
+        });
 
-  // A4 printing
-  $('printBtn').addEventListener('click', () => {
-    const visible = getVisibleDiagrams();
-    if (!visible.length) {
-      showToast('Load at least one SVG diagram to print');
-      return;
-    }
-    $('printContainer').innerHTML = visible.map(m => `
+        // A4 printing
+        $("printBtn").addEventListener("click", () => {
+          const visible = getVisibleDiagrams();
+          if (!visible.length) {
+            showToast("Load at least one SVG diagram to print");
+            return;
+          }
+          $("printContainer").innerHTML = visible
+            .map(
+              (m) => `
       <section class="print-sheet">
         <h2><span class="sheet-group">${escapeHtml(m.group)}</span>${escapeHtml(m.title)}</h2>
         <div class="print-canvas">
           <img src="${m.src}" alt="${escapeHtml(m.title)}">
         </div>
       </section>
-    `).join('');
-    window.print();
-  });
+    `,
+            )
+            .join("");
+          window.print();
+        });
 
-  // Help popover
-  $('helpBtn').addEventListener('click', e => {
-    e.stopPropagation();
-    $('helpPopover').classList.toggle('visible');
-  });
-  $('closeHelpBtn').addEventListener('click', () => $('helpPopover').classList.remove('visible'));
-  document.addEventListener('click', e => {
-    if (!$('helpPopover').contains(e.target) && e.target !== $('helpBtn')) {
-      $('helpPopover').classList.remove('visible');
-    }
-  });
+        // Help popover
+        $("helpBtn").addEventListener("click", (e) => {
+          e.stopPropagation();
+          $("helpPopover").classList.toggle("visible");
+        });
+        $("closeHelpBtn").addEventListener("click", () =>
+          $("helpPopover").classList.remove("visible"),
+        );
+        document.addEventListener("click", (e) => {
+          if (!$("helpPopover").contains(e.target) && e.target !== $("helpBtn")) {
+            $("helpPopover").classList.remove("visible");
+          }
+        });
 
-  // Global drag and drop
-  let dragDepth = 0;
-  window.addEventListener('dragenter', e => {
-    e.preventDefault();
-    dragDepth++;
-    $('dropOverlay').classList.add('visible');
-  });
-  window.addEventListener('dragover', e => e.preventDefault());
-  window.addEventListener('dragleave', e => {
-    e.preventDefault();
-    dragDepth = Math.max(0, dragDepth - 1);
-    if (dragDepth === 0) $('dropOverlay').classList.remove('visible');
-  });
-  window.addEventListener('drop', e => {
-    e.preventDefault();
-    dragDepth = 0;
-    $('dropOverlay').classList.remove('visible');
-    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
-      handleLocalFiles(e.dataTransfer.files);
-    }
-  });
+        // Global drag and drop
+        let dragDepth = 0;
+        window.addEventListener("dragenter", (e) => {
+          e.preventDefault();
+          dragDepth++;
+          $("dropOverlay").classList.add("visible");
+        });
+        window.addEventListener("dragover", (e) => e.preventDefault());
+        window.addEventListener("dragleave", (e) => {
+          e.preventDefault();
+          dragDepth = Math.max(0, dragDepth - 1);
+          if (dragDepth === 0) $("dropOverlay").classList.remove("visible");
+        });
+        window.addEventListener("drop", (e) => {
+          e.preventDefault();
+          dragDepth = 0;
+          $("dropOverlay").classList.remove("visible");
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+            handleLocalFiles(e.dataTransfer.files);
+          }
+        });
 
-  // Keyboard shortcuts
-  window.addEventListener('keydown', e => {
-    const tag = document.activeElement ? document.activeElement.tagName : '';
-    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+        // Keyboard shortcuts
+        window.addEventListener("keydown", (e) => {
+          const tag = document.activeElement ? document.activeElement.tagName : "";
+          if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
 
-    if (e.key >= '1' && e.key <= '9') {
-      const visible = getVisibleDiagrams();
-      const target = visible[Number(e.key) - 1];
-      if (target) loadPane(state.activePane, target.id);
-    } else if (e.key.toLowerCase() === 'c') { toggleCompare(); }
-    else if (e.key.toLowerCase() === 'f') { applyZoomAction(p => fitPane(p, 'all')); }
-    else if (e.key.toLowerCase() === 'w') { applyZoomAction(p => fitPane(p, 'width')); }
-    else if (e.key === '0') { applyZoomAction(p => fitPane(p, '100')); }
-    else if (e.key === '+' || e.key === '=') { applyZoomAction(p => applyScale(p, state.panes[p].scale * 1.2)); }
-    else if (e.key === '-' || e.key === '_') { applyZoomAction(p => applyScale(p, state.panes[p].scale / 1.2)); }
-    else if (e.key === 'ArrowRight') { stepDiagram(1); }
-    else if (e.key === 'ArrowLeft') { stepDiagram(-1); }
-    else if (e.key === '?') { $('helpPopover').classList.toggle('visible'); }
-    else if (e.key === 'Escape') { $('helpPopover').classList.remove('visible'); }
-  });
+          if (e.key >= "1" && e.key <= "9") {
+            const visible = getVisibleDiagrams();
+            const target = visible[Number(e.key) - 1];
+            if (target) loadPane(state.activePane, target.id);
+          } else if (e.key.toLowerCase() === "c") {
+            toggleCompare();
+          } else if (e.key.toLowerCase() === "f") {
+            applyZoomAction((p) => fitPane(p, "all"));
+          } else if (e.key.toLowerCase() === "w") {
+            applyZoomAction((p) => fitPane(p, "width"));
+          } else if (e.key === "0") {
+            applyZoomAction((p) => fitPane(p, "100"));
+          } else if (e.key === "+" || e.key === "=") {
+            applyZoomAction((p) => applyScale(p, state.panes[p].scale * 1.2));
+          } else if (e.key === "-" || e.key === "_") {
+            applyZoomAction((p) => applyScale(p, state.panes[p].scale / 1.2));
+          } else if (e.key === "ArrowRight") {
+            stepDiagram(1);
+          } else if (e.key === "ArrowLeft") {
+            stepDiagram(-1);
+          } else if (e.key === "?") {
+            $("helpPopover").classList.toggle("visible");
+          } else if (e.key === "Escape") {
+            $("helpPopover").classList.remove("visible");
+          }
+        });
 
-  // Initial empty state
-  refreshGroupFilter();
-  populateSelects();
-  loadPane(0, null);
-  loadPane(1, null);
-})();
-</script>
-</body>
+        // Initial empty state
+        refreshGroupFilter();
+        populateSelects();
+        loadPane(0, null);
+        loadPane(1, null);
+      })();
+    </script>
+  </body>
 </html>

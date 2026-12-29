@@ -77,18 +77,17 @@ class Md2PrintConfigTests(unittest.TestCase):
         self.assertEqual(cfg, {"printer": "CLI Printer", "paper": "letter"})
 
     def test_invalid_paper_raises_value_error(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            with self.assertRaises(ValueError):
-                md2print.resolve_config(
-                    cli_paper="legal",
-                    config_path=Path(tmp) / "missing.toml",
-                    env={},
-                )
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaises(ValueError):
+            md2print.resolve_config(
+                cli_paper="legal",
+                config_path=Path(tmp) / "missing.toml",
+                env={},
+            )
 
     def test_unknown_config_key_raises_value_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             cfg_path = Path(tmp) / ".md2print.toml"
-            cfg_path.write_text('prntr = "Typo"\n', encoding="utf-8")
+            cfg_path.write_text('prntr = "Typo"\n', encoding="utf-8")  # cspell:disable-line
 
             with self.assertRaises(ValueError):
                 md2print.load_config(cfg_path)
@@ -145,17 +144,17 @@ class Md2PrintSumatraCommandTests(unittest.TestCase):
         with (
             mock.patch.object(md2print, "find_sumatra", return_value=Path("SumatraPDF.exe")),
             mock.patch.object(md2print.subprocess, "run", return_value=fake_proc),
+            self.assertRaises(RuntimeError) as ctx,
         ):
-            with self.assertRaises(RuntimeError) as ctx:
-                md2print.send_to_printer(
-                    Path("doc.pdf"),
-                    printer=None,
-                    paper="a4",
-                    nup=1,
-                    pages=None,
-                    copies=1,
-                    print_rotate="none",
-                )
+            md2print.send_to_printer(
+                Path("doc.pdf"),
+                printer=None,
+                paper="a4",
+                nup=1,
+                pages=None,
+                copies=1,
+                print_rotate="none",
+            )
 
         self.assertIn("MD2PRINT_PRINTER", str(ctx.exception))
         self.assertIn("~/.md2print.toml", str(ctx.exception))

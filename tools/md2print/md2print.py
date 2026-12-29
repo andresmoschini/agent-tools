@@ -10,6 +10,7 @@ Uses tools already installed on Windows:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime as dt
 import html
 import os
@@ -80,21 +81,19 @@ CONFIG_SETTINGS: dict[str, str] = {
 def ensure_utf8_stdio() -> None:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
-            try:
+            with contextlib.suppress(Exception):
                 stream.reconfigure(encoding="utf-8", errors="replace")
-            except Exception:
-                pass
 
 
 def find_browser() -> Path | None:
     candidates = [
-        Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+        Path(os.environ.get("PROGRAMFILES", r"C:\Program Files"))
         / r"Google\Chrome\Application\chrome.exe",
-        Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"))
+        Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)"))
         / r"Google\Chrome\Application\chrome.exe",
-        Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"))
+        Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)"))
         / r"Microsoft\Edge\Application\msedge.exe",
-        Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+        Path(os.environ.get("PROGRAMFILES", r"C:\Program Files"))
         / r"Microsoft\Edge\Application\msedge.exe",
     ]
     for path in candidates:
@@ -110,9 +109,8 @@ def find_browser() -> Path | None:
 def find_sumatra() -> Path | None:
     candidates = [
         Path(os.environ.get("LOCALAPPDATA", "")) / r"SumatraPDF\SumatraPDF.exe",
-        Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
-        / r"SumatraPDF\SumatraPDF.exe",
-        Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"))
+        Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / r"SumatraPDF\SumatraPDF.exe",
+        Path(os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)"))
         / r"SumatraPDF\SumatraPDF.exe",
     ]
     for path in candidates:
@@ -289,7 +287,9 @@ def render_frontmatter_bar(meta: dict[str, str]) -> str:
     keys = [k for k in ("author", "date", "status", "version", "project") if k in meta]
     if not keys:
         return ""
-    parts = [f"<span><strong>{html.escape(k)}:</strong> {html.escape(meta[k])}</span>" for k in keys]
+    parts = [
+        f"<span><strong>{html.escape(k)}:</strong> {html.escape(meta[k])}</span>" for k in keys
+    ]
     return '<div class="doc-frontmatter">' + " &nbsp;&middot;&nbsp; ".join(parts) + "</div>"
 
 
@@ -309,16 +309,13 @@ def build_html(
     lang = lang_override or guess_lang(body_md)
     today = dt.date.today().isoformat()
 
-    md = (
-        MarkdownIt(
-            "commonmark",
-            {
-                "html": True,
-                "highlight": highlight_code,
-            },
-        )
-        .enable(["table", "strikethrough"])
-    )
+    md = MarkdownIt(
+        "commonmark",
+        {
+            "html": True,
+            "highlight": highlight_code,
+        },
+    ).enable(["table", "strikethrough"])
     rendered = md.render(body_md)
     rendered = transform_alerts(rendered)
     rendered = transform_task_lists(rendered)
@@ -547,7 +544,9 @@ window.addEventListener('DOMContentLoaded', async () => {{
     return doc_html, info
 
 
-def render_html_to_pdf(browser: Path, html_path: Path, pdf_path: Path, *, has_mermaid: bool) -> None:
+def render_html_to_pdf(
+    browser: Path, html_path: Path, pdf_path: Path, *, has_mermaid: bool
+) -> None:
     budget_ms = 12000 if has_mermaid else 4000
     cmd = [
         str(browser),
@@ -770,11 +769,13 @@ def send_to_printer(
             copies=copies,
             print_rotate=print_rotate,
         )
-        proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        proc = subprocess.run(
+            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace"
+        )
         if proc.returncode != 0:
             hint = (
                 "\nNo printer was configured; specify --printer, set MD2PRINT_PRINTER, "
-                "or set `printer = \"...\"` in ~/.md2print.toml."
+                'or set `printer = "..."` in ~/.md2print.toml.'
                 if not printer
                 else ""
             )
@@ -807,21 +808,36 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("input", type=Path, help="Path to the input .md file")
     p.add_argument("output", type=Path, nargs="?", help="Optional output .pdf path")
-    p.add_argument("--nup", type=int, choices=(1, 2), default=2, help="Pages per sheet (default: 2)")
+    p.add_argument(
+        "--nup", type=int, choices=(1, 2), default=2, help="Pages per sheet (default: 2)"
+    )
     p.add_argument(
         "--paper",
         choices=("a4", "letter"),
         default=None,
         help="Physical paper size (default: a4, or MD2PRINT_PAPER / ~/.md2print.toml)",
     )
-    p.add_argument("--font-size", type=float, default=17.0, help="Base CSS font size in px (default: 17)")
+    p.add_argument(
+        "--font-size", type=float, default=17.0, help="Base CSS font size in px (default: 17)"
+    )
     p.add_argument("--title", help="Override running header title")
     p.add_argument("--lang", help="HTML language attribute (default: auto-detect es/en)")
     p.add_argument("--no-header", action="store_true", help="Omit running header and footer")
-    p.add_argument("--no-divider", action="store_true", help="Omit subtle vertical line between 2-up pages")
-    p.add_argument("--keep-1up", action="store_true", help="Keep intermediate 1-up PDF beside output")
-    p.add_argument("--mermaid", choices=("auto", "off"), default="auto", help="Mermaid rendering (default: auto)")
-    p.add_argument("--print", dest="do_print", action="store_true", help="Send PDF silently to printer")
+    p.add_argument(
+        "--no-divider", action="store_true", help="Omit subtle vertical line between 2-up pages"
+    )
+    p.add_argument(
+        "--keep-1up", action="store_true", help="Keep intermediate 1-up PDF beside output"
+    )
+    p.add_argument(
+        "--mermaid",
+        choices=("auto", "off"),
+        default="auto",
+        help="Mermaid rendering (default: auto)",
+    )
+    p.add_argument(
+        "--print", dest="do_print", action="store_true", help="Send PDF silently to printer"
+    )
     p.add_argument(
         "--printer",
         default=None,
@@ -833,15 +849,21 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional TOML config file path (default: ~/.md2print.toml)",
     )
-    p.add_argument("--pages", help="Optional page range or odd/even for SumatraPDF (e.g. 1-4, odd, even)")
-    p.add_argument("--copies", type=int, default=1, help="Number of copies when printing (default: 1)")
+    p.add_argument(
+        "--pages", help="Optional page range or odd/even for SumatraPDF (e.g. 1-4, odd, even)"
+    )
+    p.add_argument(
+        "--copies", type=int, default=1, help="Number of copies when printing (default: 1)"
+    )
     p.add_argument(
         "--print-rotate",
         choices=("auto", "none"),
         default="auto",
         help="For 2-up --print: auto sends a pre-rotated Portrait PDF so drivers never shrink it (default: auto)",
     )
-    p.add_argument("--temp", action="store_true", help="Write PDF to TEMP instead of next to the Markdown file")
+    p.add_argument(
+        "--temp", action="store_true", help="Write PDF to TEMP instead of next to the Markdown file"
+    )
     p.add_argument("--open", action="store_true", help="Open generated PDF in SumatraPDF")
     p.add_argument("--verify", action="store_true", help="Print diagnostic verification summary")
     return p
@@ -858,8 +880,7 @@ def ensure_dependencies() -> None:
     if missing:
         names = ", ".join(missing)
         sys.exit(
-            f"md2print: missing {names}. "
-            "Install optional dependencies with: uv sync --extra print"
+            f"md2print: missing {names}. Install optional dependencies with: uv sync --extra print"
         )
 
 
@@ -955,7 +976,9 @@ def main() -> int:
 
     if args.verify:
         print(f"Title: {info['title']} | lang: {info['lang']}")
-        print(f"Fonts: {'Typora Open Sans' if info['font_faces_found'] else 'system sans fallback'}")
+        print(
+            f"Fonts: {'Typora Open Sans' if info['font_faces_found'] else 'system sans fallback'}"
+        )
         if info["mermaid_blocks"]:
             status = (
                 f"rendered via local {info['mermaid_js_path']}"
@@ -979,7 +1002,9 @@ def main() -> int:
             print_rotate=args.print_rotate,
         )
         mode_note = (
-            "portrait-prerotated" if (args.nup == 2 and args.print_rotate == "auto") else f"{args.nup}-up"
+            "portrait-prerotated"
+            if (args.nup == 2 and args.print_rotate == "auto")
+            else f"{args.nup}-up"
         )
         target_label = printer or "OS default printer"
         print(f"Sent to printer: {target_label} ({paper.upper()}, {mode_note})")

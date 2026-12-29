@@ -65,6 +65,7 @@ dependencies.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import mimetypes
 import os
 import re
@@ -84,8 +85,21 @@ APPROVED_SENDERS = 15
 
 #: What Send to Kindle converts. `.epub` is on it. A file that is not will be refused with error
 #: E001 rather than converted, so it is cheaper to say so here.
-SUPPORTED_SUFFIXES = {".epub", ".pdf", ".doc", ".docx", ".txt", ".rtf", ".htm", ".html",
-                      ".png", ".gif", ".jpg", ".jpeg", ".bmp"}
+SUPPORTED_SUFFIXES = {
+    ".epub",
+    ".pdf",
+    ".doc",
+    ".docx",
+    ".txt",
+    ".rtf",
+    ".htm",
+    ".html",
+    ".png",
+    ".gif",
+    ".jpg",
+    ".jpeg",
+    ".bmp",
+}
 
 #: Where the settings live when they are in a file rather than in the environment.
 CONFIG_PATH = Path.home() / ".kindle-send.toml"
@@ -152,17 +166,19 @@ def read_config(path: Path) -> tuple[dict[str, str], list[str]]:
     try:
         with path.open("rb") as handle:
             parsed = tomllib.load(handle)
-    except Exception as error:  # noqa: BLE001 - the parse error is the report
+    except Exception as error:
         return values, [f"{path} no se pudo leer: {error}"]
 
-    for key, (variable, why) in SETTINGS.items():
+    for key in SETTINGS:
         if key not in parsed:
             continue
         raw = parsed[key]
         if raw is None:
             problems.append(f"{path}: `{key}` está vacío")
         elif isinstance(raw, bool) or not isinstance(raw, (str, int)):
-            problems.append(f"{path}: `{key}` tiene que ser texto o un número, no {type(raw).__name__}")
+            problems.append(
+                f"{path}: `{key}` tiene que ser texto o un número, no {type(raw).__name__}"
+            )
         else:
             values[key] = str(raw).strip()
 
@@ -211,8 +227,11 @@ def fail(message: str) -> int:
 
 def check_settings(settings: dict[str, str]) -> list[str]:
     """Names what is missing, rather than dying on the first absent one."""
-    return [f"{variable} ({why})" for (key, (variable, why)) in SETTINGS.items()
-            if not settings.get(key)]
+    return [
+        f"{variable} ({why})"
+        for (key, (variable, why)) in SETTINGS.items()
+        if not settings.get(key)
+    ]
 
 
 def check_book(path: Path) -> list[str]:
@@ -243,9 +262,8 @@ def check_book(path: Path) -> list[str]:
 
     # An epub that is not a zip is a failed build, and Amazon will accept it and then fail to
     # convert it, which surfaces days later as "the book did not arrive" with no reason.
-    if suffix == ".epub":
-        if not path.read_bytes()[:2] == b"PK":
-            problems.append(f"{path} no empieza como un zip, así que no es un epub válido")
+    if suffix == ".epub" and path.read_bytes()[:2] != b"PK":
+        problems.append(f"{path} no empieza como un zip, así que no es un epub válido")
 
     return problems
 
@@ -266,8 +284,10 @@ def build_message(book: Path, sender: str, recipient: str, subject: str | None) 
     # preview. The book's own type is better, with a fallback for the formats whose suffix Python
     # does not know.
     guessed, _ = mimetypes.guess_type(book.name)
-    maintype, subtype = ("application", "epub+zip") if book.suffix.lower() == ".epub" else (
-        (guessed or "application/octet-stream").split("/", 1)
+    maintype, subtype = (
+        ("application", "epub+zip")
+        if book.suffix.lower() == ".epub"
+        else ((guessed or "application/octet-stream").split("/", 1))
     )
     if subject:
         message["Subject"] = subject
@@ -332,7 +352,8 @@ def send(message: EmailMessage, host: str, port: int, user: str, password: str) 
             except smtplib.SMTPAuthenticationError as error:
                 return diagnose(
                     f"SMTPAuthenticationError: ({error.smtp_code}, {error.smtp_error!r})",
-                    host, port,
+                    host,
+                    port,
                 )
             except smtplib.SMTPException as error:
                 return diagnose(f"{type(error).__name__}: {error}", host, port)
@@ -375,8 +396,8 @@ SMTP_CODES: list[tuple[str, str]] = [
     (
         r"\b550\b.*(blocked|suspend|not\s+secure|untrusted)",
         "la cuenta está bloqueada para este cliente. Google la marca así cuando se intenta entrar\n"
-            "  desde una ubicación no habitual; revisar la actividad reciente de la cuenta lo\n"
-            "  desbloquea.",
+        "  desde una ubicación no habitual; revisar la actividad reciente de la cuenta lo\n"
+        "  desbloquea.",
     ),
     (
         r"\b(535|554)\b",
@@ -463,7 +484,7 @@ def write_config(path: Path) -> int:
     """
     if path.exists():
         print(f"send_to_kindle: {path} ya existe; no se toca.", file=sys.stderr)
-        print(f"             Editá ese archivo a mano, o usá --config otro.ruta", file=sys.stderr)
+        print("             Editá ese archivo a mano, o usá --config otro.ruta", file=sys.stderr)
         return 1
 
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -490,27 +511,38 @@ def write_config(path: Path) -> int:
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
-            try:
+            with contextlib.suppress(ValueError, OSError):
                 stream.reconfigure(encoding="utf-8", errors="replace")
-            except (ValueError, OSError):
-                pass
 
     parser = argparse.ArgumentParser(
         prog="send_to_kindle",
         description="Envía un epub a tu Kindle por la dirección de Send to Kindle de tu cuenta.",
     )
-    parser.add_argument("book", type=Path, nargs="?", help="el .epub (o cualquier formato admitido)")
+    parser.add_argument(
+        "book", type=Path, nargs="?", help="el .epub (o cualquier formato admitido)"
+    )
     parser.add_argument("--to", help="dirección @kindle.com; si no, se usa KINDLE_ADDRESS")
     parser.add_argument("--from", dest="sender", help="remitente; si no, se usa KINDLE_SMTP_USER")
-    parser.add_argument("--subject", help="asunto; por defecto, el nombre del archivo sin extensión")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="enseña lo que se enviaría y no lo envía. Es lo que hay que correr "
-                             "la primera vez.")
-    parser.add_argument("--config", type=Path, default=CONFIG_PATH,
-                        help=f"archivo de configuración (por defecto: {CONFIG_PATH})")
-    parser.add_argument("--write-config", action="store_true",
-                        help="crea el archivo de configuración con valores de ejemplo y sale. "
-                             "No sobreescribe uno que ya existe.")
+    parser.add_argument(
+        "--subject", help="asunto; por defecto, el nombre del archivo sin extensión"
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="enseña lo que se enviaría y no lo envía. Es lo que hay que correr la primera vez.",
+    )
+    parser.add_argument(
+        "--config",
+        type=Path,
+        default=CONFIG_PATH,
+        help=f"archivo de configuración (por defecto: {CONFIG_PATH})",
+    )
+    parser.add_argument(
+        "--write-config",
+        action="store_true",
+        help="crea el archivo de configuración con valores de ejemplo y sale. "
+        "No sobreescribe uno que ya existe.",
+    )
     arguments = parser.parse_args()
 
     if arguments.write_config:
@@ -540,24 +572,32 @@ def main() -> int:
     missing = check_settings(settings)
     if missing:
         source = arguments.config if arguments.config.exists() else "(no existe)"
-        print(f"\nsend_to_kindle: faltan ajustes. Se leen de {source}, y el entorno los pisa.",
-              file=sys.stderr)
+        print(
+            f"\nsend_to_kindle: faltan ajustes. Se leen de {source}, y el entorno los pisa.",
+            file=sys.stderr,
+        )
         for name in missing:
             print(f"  · {name}", file=sys.stderr)
         if not arguments.config.exists():
-            print(f"\nEl archivo se crea con: python {Path(__file__).name} --write-config",
-                  file=sys.stderr)
+            print(
+                f"\nEl archivo se crea con: python {Path(__file__).name} --write-config",
+                file=sys.stderr,
+            )
         print("\nAlternativa, para una sesión y sin tocar el archivo:", file=sys.stderr)
-        print("  KINDLE_SMTP_PASSWORD=... python send_to_kindle.py book.epub --dry-run",
-              file=sys.stderr)
+        print(
+            "  KINDLE_SMTP_PASSWORD=... python send_to_kindle.py book.epub --dry-run",
+            file=sys.stderr,
+        )
         return 1
 
     recipient = arguments.to or settings["kindle_address"]
     sender = arguments.sender or settings["smtp_user"]
 
     if "@kindle.com" not in recipient.lower():
-        return fail(f"{recipient} no parece una dirección de Send to Kindle "
-                    f"(debería terminar en @kindle.com)")
+        return fail(
+            f"{recipient} no parece una dirección de Send to Kindle "
+            f"(debería terminar en @kindle.com)"
+        )
 
     # **The placeholder values are caught by name.** The template ships with `tu@gmail.com` and
     # `app-password-de-16-caracteres` in it, and a person who runs the first command without editing

@@ -13,6 +13,7 @@ Sale con 0 si la credencial sirve, con 1 si el servidor la rechaza.
 
 from __future__ import annotations
 
+import contextlib
 import smtplib
 import ssl
 import sys
@@ -42,8 +43,10 @@ def main() -> int:
 
     print(f"servidor : {host}:{port}")
     print(f"usuario  : {user}")
-    print(f"password : {len(password)} caracteres, "
-          f"{password.count(' ')} espacios, guion bajo inicial: {password.startswith('_')}")
+    print(
+        f"password : {len(password)} caracteres, "
+        f"{password.count(' ')} espacios, guion bajo inicial: {password.startswith('_')}"
+    )
 
     print("\n1. Conexión y saludo (sin credenciales)…")
     try:
@@ -95,15 +98,23 @@ def explain_rejection(code: int, user: str, password: str) -> int:
         print("   arriba, así que el problema es la contraseña.")
         print()
         if len(password) != 16:
-            print(f"   · la contraseña tiene {len(password)} caracteres y una app password de Google")
+            print(
+                f"   · la contraseña tiene {len(password)} caracteres y una app password de Google"
+            )
             print("     tiene 16. No es una app password.")
         else:
-            print("   · tiene 16 caracteres, así que el formato es el de una app password. Entonces:")
+            print(
+                "   · tiene 16 caracteres, así que el formato es el de una app password. Entonces:"
+            )
             print("     · ¿es de ESTA cuenta? Una app password pertenece a una cuenta y el usuario")
             print(f"       tiene que ser esa misma. Generala desde {user}, no desde otra.")
-            print("     · ¿la revocaste después de usarla? Google muestra las app passwords activas")
+            print(
+                "     · ¿la revocaste después de usarla? Google muestra las app passwords activas"
+            )
             print("       en la misma página; una revocada deja de funcionar sin aviso.")
-            print("     · ¿pudiste siquiera generarla? Si la cuenta no tiene verificación en 2 pasos,")
+            print(
+                "     · ¿pudiste siquiera generarla? Si la cuenta no tiene verificación en 2 pasos,"
+            )
             print("       Google no ofrece app passwords. También las bloquea cuando la 2FA usa")
             print("       sólo llaves de seguridad, o cuando está activo Advanced Protection.")
     else:
@@ -114,8 +125,6 @@ def explain_rejection(code: int, user: str, password: str) -> int:
 if __name__ == "__main__":
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
-            try:
+            with contextlib.suppress(ValueError, OSError):
                 stream.reconfigure(encoding="utf-8", errors="replace")
-            except (ValueError, OSError):
-                pass
     sys.exit(main())

@@ -11,6 +11,7 @@ Wraps the sibling scripts `md2epub.py` and `send_to_kindle.py` without duplicati
 from __future__ import annotations
 
 import argparse
+import contextlib
 import subprocess
 import sys
 import tempfile
@@ -24,10 +25,8 @@ SEND_TO_KINDLE = SCRIPT_DIR / "send_to_kindle.py"
 def ensure_utf8_stdio() -> None:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
-            try:
+            with contextlib.suppress(Exception):
                 stream.reconfigure(encoding="utf-8", errors="replace")
-            except Exception:
-                pass
 
 
 def guess_lang(md_path: Path) -> str:
@@ -50,7 +49,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("input", type=Path, help="Path to the input .md file")
     p.add_argument("--out", type=Path, help="Explicit output .epub path")
-    p.add_argument("--keep", action="store_true", help="Save .epub next to the input .md instead of TEMP")
+    p.add_argument(
+        "--keep", action="store_true", help="Save .epub next to the input .md instead of TEMP"
+    )
     p.add_argument("--lang", help="Language code: es, en, pt… (default: auto-detect es/en)")
     p.add_argument("--title", help="Override book title")
     p.add_argument("--author", help="Book author metadata")
@@ -58,11 +59,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--description", help="Book description metadata")
     p.add_argument("--deep", action="store_true", help="Also run Calibre deep verification")
     p.add_argument("--no-mermaid", action="store_true", help="Keep ```mermaid fences as raw code")
-    p.add_argument("--mermaid-max-px", type=int, help="Max long-edge resolution in px for Mermaid PNGs")
+    p.add_argument(
+        "--mermaid-max-px", type=int, help="Max long-edge resolution in px for Mermaid PNGs"
+    )
     p.add_argument("--to", help="Override @kindle.com recipient")
     p.add_argument("--subject", help="Override email subject")
     p.add_argument("--config", type=Path, help="Override ~/.kindle-send.toml path")
-    p.add_argument("--dry-run", action="store_true", help="Build + verify + show send summary without emailing")
+    p.add_argument(
+        "--dry-run", action="store_true", help="Build + verify + show send summary without emailing"
+    )
     return p
 
 

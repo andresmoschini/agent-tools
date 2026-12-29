@@ -1,3 +1,5 @@
+<!-- cspell:ignore sobre esta traduccin Prefacio Prefácio Préface pssword pudo -->
+
 # Troubleshooting: the book opens but looks wrong
 
 Ordered by how often each one is hit. Every failure here is silent: the build reported success.
@@ -5,9 +7,9 @@ Ordered by how often each one is hit. Every failure here is silent: the build re
 ## The book is unstyled — plain black on white, no margins, no tables
 
 The chapter does not resolve the stylesheet. Almost always this is ebooklib's path computation: a
-stylesheet at `EPUB/style/default.css` attached to a chapter at `EPUB/text/01-x.xhtml` gets announced
-as `EPUB/text/style/default.css`, which is not in the package. The reader falls back to its defaults
-and says nothing.
+stylesheet at `EPUB/style/default.css` attached to a chapter at `EPUB/text/01-x.xhtml` gets
+announced as `EPUB/text/style/default.css`, which is not in the package. The reader falls back to
+its defaults and says nothing.
 
 Check:
 
@@ -21,9 +23,9 @@ for n in sorted(z.namelist()):
 "
 ```
 
-The fix is the `Chapter` class in `<skill>/../../tools/md2epub/md2epub.py`, which writes the `<link>` itself with the
-path the manifest publishes. Do not "fix" it by moving the stylesheet into `text/` — that trades the
-bug for a book whose CSS sits among its chapters.
+The fix is the `Chapter` class in `<skill>/../../tools/md2epub/md2epub.py`, which writes the
+`<link>` itself with the path the manifest publishes. Do not "fix" it by moving the stylesheet into
+`text/` — that trades the bug for a book whose CSS sits among its chapters.
 
 Calibre announces this while converting, which is the only reason anyone ever finds it:
 
@@ -39,12 +41,12 @@ Two causes.
 `<a href="#section">` anchors, readers that do not implement intra-document anchors show one entry.
 Fix: one file per section, which is what `split_chapters` does.
 
-**A toc of tuples.** `book.toc = ((text, item, anchor),)` builds the nav document and then fails when
-the NCX is written. Fix: `book.toc = tuple(items)`.
+**A toc of tuples.** `book.toc = ((text, item, anchor),)` builds the nav document and then fails
+when the NCX is written. Fix: `book.toc = tuple(items)`.
 
 **Only one of the two navigation documents.** Check that the package contains both `nav.xhtml` and
-`toc.ncx`. A reader that honours only EPUB 2 ignores the nav document, and a reader that honours only
-EPUB 3 may ignore the NCX; publishing both costs a few hundred bytes and covers every reader.
+`toc.ncx`. A reader that honours only EPUB 2 ignores the nav document, and a reader that honours
+only EPUB 3 may ignore the NCX; publishing both costs a few hundred bytes and covers every reader.
 
 ## An ASCII diagram is scrambled, or the output of a command is unreadable
 
@@ -62,7 +64,8 @@ If it is zero, the Markdown renderer did not treat the fence as a code block. Tw
 `extra` extension is not enabled (it is what brings fenced code and tables), or the document indents
 the fence by four spaces, which Markdown reads as an indented code block inside a list item. Also
 check the stylesheet did not undo it — `white-space: pre` on a `pre` whose text is unwrapped still
-loses the wrapping of long lines but keeps the line breaks, whereas `white-space: normal` loses both.
+loses the wrapping of long lines but keeps the line breaks, whereas `white-space: normal` loses
+both.
 
 ## Tables come out as paragraphs of pipes
 
@@ -95,8 +98,8 @@ loses the `<meta name="cover">` line, and without that line some readers show no
 ## The cover image does not show
 
 There are three independent ways a reader finds a cover, and they can each be missing alone: the
-image being in the package, the manifest naming it, and the item carrying `properties="cover-image"`.
-`--verify` checks all three, so start with its output.
+image being in the package, the manifest naming it, and the item carrying
+`properties="cover-image"`. `--verify` checks all three, so start with its output.
 
 If all three are present and a reader still shows nothing, the reader is one that needs the XHTML
 cover page that `create_page=False` omits. That is the trade-off the script makes deliberately;
@@ -117,13 +120,13 @@ usually does not have the ebooklib fixes below.
 
 ## The config file has values the script does not know
 
-A typo in a key name: `smtp_pssword` instead of `smtp_password`. The script names the key it does not
-recognise rather than ignoring it, because the alternative is a report that says a field is missing
-from a file where it plainly is.
+A typo in a key name: `smtp_pssword` instead of `smtp_password`. The script names the key it does
+not recognize rather than ignoring it, because the alternative is a report that says a field is
+missing from a file where it plainly is.
 
 The same shape of failure is a missing field, which is reported as the environment variable it maps
-to — `KINDLE_SMTP_PASSWORD` — even when the real answer is that the file lacks it. That is deliberate:
-the variable name is what the error message tells you to set, whichever source you use.
+to — `KINDLE_SMTP_PASSWORD` — even when the real answer is that the file lacks it. That is
+deliberate: the variable name is what the error message tells you to set, whichever source you use.
 
 ## The config file cannot be read
 
@@ -149,12 +152,12 @@ password and the send failed with exit code 1 — check what `send_to_kindle.py`
 
 ## A send fails and the error does not say what is wrong
 
-Run `<skill>/../../tools/md2epub/check_credential.py`. It separates the two questions a library's error message merges:
-is the credential wrong, or is the program wrong? It prints each step — connection, STARTTLS,
-authentication — with the server's own text, and sends nothing.
+Run `<skill>/../../tools/md2epub/check_credential.py`. It separates the two questions a library's
+error message merges: is the credential wrong, or is the program wrong? It prints each step —
+connection, STARTTLS, authentication — with the server's own text, and sends nothing.
 
 This is worth doing before reading the code. A `530` says the credential was rejected, and it is
-true, but it does not say *by whom*: an SMTP client that never passes the password along rejects it
+true, but it does not say _by whom_: an SMTP client that never passes the password along rejects it
 exactly like a wrong one does, and the two failures are indistinguishable from the error text alone.
 
 ## "530 Authentication Required" (Google)
@@ -166,11 +169,11 @@ not. In order of likelihood:
    client use the real password at all. Generate one at _Google Account → Security → 2-Step
    Verification → App passwords_, name it, and use the 16-character code it shows. The spaces in the
    code are for reading; the password is the code with the spaces removed.
-2. **`smtp_user` is not the account that generated the app password.** An app password belongs to one
-   account, and the user has to be that same account. A password generated for `a@gmail.com` sent as
-   `b@gmail.com` is rejected exactly like a wrong password.
-3. **The account has no 2-Step Verification**, in which case Google offers no app passwords and there
-   is nothing to generate. Enable 2FA first.
+2. **`smtp_user` is not the account that generated the app password.** An app password belongs to
+   one account, and the user has to be that same account. A password generated for `a@gmail.com`
+   sent as `b@gmail.com` is rejected exactly like a wrong password.
+3. **The account has no 2-Step Verification**, in which case Google offers no app passwords and
+   there is nothing to generate. Enable 2FA first.
 
 The same `530`/`535` code covers all three, which is why the script names them in that order rather
 than picking one.
@@ -178,14 +181,14 @@ than picking one.
 ## The send fails with `socket.gaierror` or a connection error
 
 `smtp_host` does not resolve, or nothing is listening on that port. Gmail is `smtp.gmail.com` on
-**587** with STARTTLS. Port 465 is implicit SSL and a different setting; passing 587 to a server that
-wants 465 is the second most common misconfiguration after the password.
+**587** with STARTTLS. Port 465 is implicit SSL and a different setting; passing 587 to a server
+that wants 465 is the second most common misconfiguration after the password.
 
 ## It says a setting still has the example value
 
-`--write-config` writes placeholder values so the file is readable before it is filled in. If you run
-the first send without editing, the report would otherwise look like a success and quietly mail a
-book to `tu@gmail.com`. Those three values are refused by name until they are real.
+`--write-config` writes placeholder values so the file is readable before it is filled in. If you
+run the first send without editing, the report would otherwise look like a success and quietly mail
+a book to `tu@gmail.com`. Those three values are refused by name until they are real.
 
 ## Is the password safe in the file?
 
@@ -222,5 +225,5 @@ to `3`.
 ## Windows prints the report as `????`
 
 The console code page is not UTF-8. The script reconfigures stdout to UTF-8 at startup, so this only
-happens when stdout is redirected somewhere that refuses the change; pipe to a file and read it in an
-editor instead. The book itself is unaffected — non-ASCII in the *content* is never touched.
+happens when stdout is redirected somewhere that refuses the change; pipe to a file and read it in
+an editor instead. The book itself is unaffected — non-ASCII in the _content_ is never touched.
