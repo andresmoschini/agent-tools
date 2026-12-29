@@ -693,8 +693,16 @@ def open_pdf(pdf_path: Path) -> None:
     sumatra = find_sumatra()
     if sumatra is not None:
         subprocess.Popen([str(sumatra), str(pdf_path)])
-    else:
+        return
+    if hasattr(os, "startfile"):
         os.startfile(str(pdf_path))  # type: ignore[attr-defined]
+        return
+    opener = shutil.which("open") if sys.platform == "darwin" else shutil.which("xdg-open")
+    if opener is None:
+        raise RuntimeError(
+            "No PDF viewer found (install SumatraPDF or ensure open/xdg-open is on PATH)."
+        )
+    subprocess.Popen([opener, str(pdf_path)])
 
 
 def build_parser() -> argparse.ArgumentParser:
