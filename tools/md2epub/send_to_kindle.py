@@ -310,22 +310,25 @@ def send(message: EmailMessage, host: str, port: int, user: str, password: str) 
     # no second place on the machine where it exists.
     context = ssl.create_default_context()
     try:
-        with smtplib.SMTP(host, port, timeout=60) as server:
+        server_cm = (
+            smtplib.SMTP_SSL(host, port, timeout=60, context=context)
+            if port == 465
+            else smtplib.SMTP(host, port, timeout=60)
+        )
+        with server_cm as server:
             server.ehlo()
-            if server.has_extn("starttls"):
-                server.starttls(context=context)
-                server.ehlo()
-            elif port != 465:
-                # Port 465 is implicit SSL, where the handshake happens before the greeting. Anything
-                # else without STARTTLS would put the credential on the wire in the clear, so this is
-                # refused rather than attempted.
-                return fail(
-                    f"{host}:{port} no ofreció STARTTLS. Gmail usa 587 con STARTTLS; el 465 es "
-                    f"implícito y se maneja distinto. No se manda la contraseña sin TLS."
-                )
-            else:
-                server = smtplib.SMTP_SSL(host, port, timeout=60, context=context)
-                server.ehlo()
+            if port != 465:
+                if server.has_extn("starttls"):
+                    server.starttls(context=context)
+                    server.ehlo()
+                else:
+                    # Port 465 is implicit SSL, where the handshake happens before the greeting. Anything
+                    # else without STARTTLS would put the credential on the wire in the clear, so this is
+                    # refused rather than attempted.
+                    return fail(
+                        f"{host}:{port} no ofreció STARTTLS. Gmail usa 587 con STARTTLS; el 465 es "
+                        f"implícito y se maneja distinto. No se manda la contraseña sin TLS."
+                    )
 
             try:
                 server.login(user, password)
