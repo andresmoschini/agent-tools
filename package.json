@@ -8,5 +8,13 @@
   },
   "dependencies": {
     "mermaid": "12.4.1"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "cspell": "10.7.0",
+    "editorconfig-checker": "7.0.0",
+    "markdownlint-cli2": "0.25.0",
+    "prettier": "3.10.3"
   }
 }
