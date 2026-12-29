@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
@@ -68,7 +69,12 @@ MERMAID_BLOCK_RE = re.compile(
 )
 IMG_SRC_RE = re.compile(r'(<img\b[^>]*?\bsrc=")([^"]+)(")', re.IGNORECASE)
 FIRST_H1_RE = re.compile(r"^#\s+(.+?)\s*#*\s*$", re.MULTILINE)
-DEFAULT_PRINTER = "Xerox Phaser 3020"
+DEFAULT_CONFIG_PATH = Path.home() / ".md2print.toml"
+DEFAULT_PAPER = "a4"
+CONFIG_SETTINGS: dict[str, str] = {
+    "printer": "MD2PRINT_PRINTER",
+    "paper": "MD2PRINT_PAPER",
+}
 
 
 def ensure_utf8_stdio() -> None:
@@ -632,10 +638,110 @@ def make_portrait_print_pdf(src_pdf: Path, dst_pdf: Path, *, paper: str) -> None
     out.close()
 
 
+def load_config(path: Path) -> dict[str, str]:
+    """Load optional settings from a TOML config file."""
+    if not path.is_file():
+        return {}
+    import tomllib
+
+    try:
+        with path.open("rb") as handle:
+            parsed = tomllib.load(handle)
+    except Exception as exc:
+        raise ValueError(f"failed to parse config file {path}: {exc}") from exc
+
+    unknown = sorted(set(parsed) - set(CONFIG_SETTINGS))
+    if unknown:
+        keys = ", ".join(unknown)
+        raise ValueError(f"unknown key(s) in {path}: {keys}")
+
+    values: dict[str, str] = {}
+    for key in CONFIG_SETTINGS:
+        if key not in parsed:
+            continue
+        raw = parsed[key]
+        if not isinstance(raw, str):
+            raise ValueError(f"{path}: `{key}` must be a string, got {type(raw).__name__}")
+        stripped = raw.strip()
+        if stripped:
+            values[key] = stripped
+    return values
+
+
+def resolve_config(
+    *,
+    cli_printer: str | None = None,
+    cli_paper: str | None = None,
+    config_path: Path | None = None,
+    env: Mapping[str, str] | None = None,
+) -> dict[str, str | None]:
+    """Resolve printer and paper settings with CLI > env > TOML > defaults precedence."""
+    cfg_path = DEFAULT_CONFIG_PATH if config_path is None else config_path
+    environ = os.environ if env is None else env
+    file_cfg = load_config(cfg_path)
+
+    printer = file_cfg.get("printer")
+    paper = file_cfg.get("paper", DEFAULT_PAPER)
+
+    env_printer = environ.get(CONFIG_SETTINGS["printer"])
+    if env_printer and env_printer.strip():
+        printer = env_printer.strip()
+
+    env_paper = environ.get(CONFIG_SETTINGS["paper"])
+    if env_paper and env_paper.strip():
+        paper = env_paper.strip()
+
+    if cli_printer is not None:
+        printer = cli_printer.strip() or None
+    if cli_paper is not None:
+        paper = cli_paper.strip()
+
+    paper = paper.lower()
+    if paper not in PAPER_MM:
+        allowed = ", ".join(sorted(PAPER_MM))
+        raise ValueError(f"invalid paper size '{paper}' (expected one of: {allowed})")
+
+    return {"printer": printer, "paper": paper}
+
+
+def build_sumatra_print_cmd(
+    sumatra: Path,
+    pdf_path: Path,
+    *,
+    printer: str | None,
+    paper: str,
+    nup: int,
+    pages: str | None,
+    copies: int,
+    print_rotate: str,
+) -> tuple[list[str], bool]:
+    """Build the SumatraPDF CLI command. Returns ``(cmd, use_prerotated)``."""
+    paper_tok = "A4" if paper == "a4" else "letter"
+    use_prerotated = nup == 2 and print_rotate == "auto"
+    orientation = "portrait" if use_prerotated else ("landscape" if nup == 2 else "portrait")
+
+    settings = [f"paper={paper_tok}", orientation, "shrink"]
+    if copies > 1:
+        settings.append(f"{copies}x")
+    if pages:
+        settings.append(pages)
+
+    target_args = ["-print-to", printer] if printer else ["-print-to-default"]
+    cmd = [
+        str(sumatra),
+        *target_args,
+        "-print-settings",
+        ",".join(settings),
+        "-silent",
+        str(pdf_path),
+    ]
+    return cmd, use_prerotated
+
+
 def send_to_printer(
     pdf_path: Path,
     *,
-    printer: str,
+    printer: str | None,
     paper: str,
     nup: int,
     pages: str | None,
@@ -646,7 +752,6 @@ def send_to_printer(
     if sumatra is None:
         raise RuntimeError("SumatraPDF.exe not found; cannot send directly to printer.")
 
-    paper_tok = "A4" if paper == "a4" else "letter"
     use_prerotated = nup == 2 and print_rotate == "auto"
 
     with tempfile.TemporaryDirectory(prefix="md2print-spool-") as spool_tmp:
@@ -654,28 +759,27 @@ def send_to_printer(
         if use_prerotated:
             spool_pdf = Path(spool_tmp) / f"{pdf_path.stem}.portrait.pdf"
             make_portrait_print_pdf(pdf_path, spool_pdf, paper=paper)
-            orientation = "portrait"
-        else:
-            orientation = "landscape" if nup == 2 else "portrait"
 
-        settings = [f"paper={paper_tok}", orientation, "shrink"]
-        if copies > 1:
-            settings.append(f"{copies}x")
-        if pages:
-            settings.append(pages)
-        cmd = [
-            str(sumatra),
-            "-print-to",
-            printer,
-            "-print-settings",
-            ",".join(settings),
-            "-silent",
-            str(spool_pdf),
-        ]
+        cmd, _ = build_sumatra_print_cmd(
+            sumatra,
+            spool_pdf,
+            printer=printer,
+            paper=paper,
+            nup=nup,
+            pages=pages,
+            copies=copies,
+            print_rotate=print_rotate,
+        )
         proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
         if proc.returncode != 0:
+            hint = (
+                "\nNo printer was configured; specify --printer, set MD2PRINT_PRINTER, "
+                "or set `printer = \"...\"` in ~/.md2print.toml."
+                if not printer
+                else ""
+            )
             raise RuntimeError(
-                f"SumatraPDF print failed (exit {proc.returncode}).\n"
+                f"SumatraPDF print failed (exit {proc.returncode}).{hint}\n"
                 f"stdout: {proc.stdout}\nstderr: {proc.stderr}"
             )
 
@@ -707,8 +811,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--paper",
         choices=("a4", "letter"),
-        default="a4",
-        help="Physical paper size (default: a4)",
+        default=None,
+        help="Physical paper size (default: a4, or MD2PRINT_PAPER / ~/.md2print.toml)",
     )
     p.add_argument("--font-size", type=float, default=17.0, help="Base CSS font size in px (default: 17)")
     p.add_argument("--title", help="Override running header title")
@@ -718,7 +822,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--keep-1up", action="store_true", help="Keep intermediate 1-up PDF beside output")
     p.add_argument("--mermaid", choices=("auto", "off"), default="auto", help="Mermaid rendering (default: auto)")
     p.add_argument("--print", dest="do_print", action="store_true", help="Send PDF silently to printer")
-    p.add_argument("--printer", default=DEFAULT_PRINTER, help=f"Printer name (default: {DEFAULT_PRINTER})")
+    p.add_argument(
+        "--printer",
+        default=None,
+        help="Printer name (default: MD2PRINT_PRINTER, ~/.md2print.toml, or OS default printer)",
+    )
+    p.add_argument(
+        "--config",
+        type=Path,
+        default=None,
+        help="Optional TOML config file path (default: ~/.md2print.toml)",
+    )
     p.add_argument("--pages", help="Optional page range or odd/even for SumatraPDF (e.g. 1-4, odd, even)")
     p.add_argument("--copies", type=int, default=1, help="Number of copies when printing (default: 1)")
     p.add_argument(
@@ -754,6 +868,18 @@ def main() -> int:
     args = build_parser().parse_args()
     ensure_dependencies()
 
+    try:
+        config = resolve_config(
+            cli_printer=args.printer,
+            cli_paper=args.paper,
+            config_path=args.config,
+        )
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    paper = str(config["paper"])
+    printer = config["printer"]
+
     md_path: Path = args.input.resolve()
     if not md_path.is_file():
         print(f"error: file not found: {md_path}", file=sys.stderr)
@@ -784,7 +910,7 @@ def main() -> int:
             md_path,
             title_override=args.title,
             lang_override=args.lang,
-            paper=args.paper,
+            paper=paper,
             font_size_px=args.font_size,
             show_header=not args.no_header,
             mermaid_mode=args.mermaid,
@@ -802,7 +928,7 @@ def main() -> int:
             src_pages, out_pages = impose_2up(
                 one_up_pdf,
                 out_pdf,
-                paper=args.paper,
+                paper=paper,
                 divider=not args.no_divider,
             )
             if args.keep_1up:
@@ -845,8 +971,8 @@ def main() -> int:
     if args.do_print:
         send_to_printer(
             out_pdf,
-            printer=args.printer,
-            paper=args.paper,
+            printer=printer,
+            paper=paper,
             nup=args.nup,
             pages=args.pages,
             copies=args.copies,
@@ -855,7 +981,8 @@ def main() -> int:
         mode_note = (
             "portrait-prerotated" if (args.nup == 2 and args.print_rotate == "auto") else f"{args.nup}-up"
         )
-        print(f"Sent to printer: {args.printer} ({args.paper.upper()}, {mode_note})")
+        target_label = printer or "OS default printer"
+        print(f"Sent to printer: {target_label} ({paper.upper()}, {mode_note})")
 
     if args.open:
         open_pdf(out_pdf)
