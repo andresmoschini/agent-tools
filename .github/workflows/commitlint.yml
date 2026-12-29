@@ -1,0 +1,36 @@
+# Commit messages are checked here rather than in `tools.gate` because checking them requires a
+# commit range that does not exist in the working tree alone.
+name: Commit messages
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  commitlint:
+    name: Commit messages
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install the Node tooling
+        run: npm ci --no-audit --no-fund
+
+      - name: Check every commit in the pull request
+        run: >-
+          npx commitlint --from "${{ github.event.pull_request.base.sha }}" --to "${{
+          github.event.pull_request.head.sha }}" --verbose
