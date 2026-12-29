@@ -32,25 +32,33 @@ Planned evolution for `agent-tools`, organized by track.
 - [ ] Standardize skill invocation helpers so agents do not have to guess absolute paths on Windows/macOS/Linux.
 - [ ] Consider thin CLI entrypoints (`pyproject.toml` with `uv` or `pipx`) if `md2epub` / `md2print` are reused heavily outside agent skills.
 
-## 5. Quality gate improvements
+## 5. Quality gate & repository automation
 
-Inspired by the quality gates already running in the sibling repos:
+Inspired by the conventions already running across all three sibling repos (`invoice-reader`, `monospace`, `monospace-studio`):
 
+- **Shared repo hygiene & CI automation (present in all 3 sibling repos)**:
+  - `renovate.json` — automated dependency updates (with release-age / pinning rules matching `.npmrc`).
+  - `.github/workflows/audit.yml` — scheduled/PR dependency security audit (`npm audit` / Python audit once dependencies are declared).
+  - `.github/workflows/linear-history.yml` — CI enforcement of linear PR history (backs up `.githooks/pre-merge-commit`).
+  - `.github/workflows/commitlint.yml` + `commitlint.config.mjs` — CI enforcement of Conventional Commits (backs up `.githooks/commit-msg`).
+  - `.nvmrc` + `.npmrc` — pinned Node version and npm settings (exact pinning / minimum release age) once `package.json` is added.
+  - `.editorconfig` + `.editorconfig-checker.json` — consistent indentation, charset, and line endings across editors.
+  - `.prettierrc.json` + `.prettierignore` — consistent formatting for Markdown, JSON, JS, HTML, and CSS.
+  - `.markdownlint-cli2.jsonc` — Markdown linting.
+  - `cspell.jsonc` + `project-words.txt` — spell checking.
 - **From `invoice-reader`** (`tools/gate.py`, `tools/checks.py`, `pyproject.toml`):
-  - Add pinned Python toolchain (`.python-version` + `uv` lockfile).
+  - Add pinned Python toolchain (`.python-version` + `uv.lock`).
   - Add `ruff` (lint + format check), `mypy` (strict type checking), and `pytest` with coverage.
   - Add `git ls-files` hygiene checks (no real PII/data files, clean line endings).
-  - Add pre-commit hook (`.githooks/pre-commit`) and GitHub Actions CI running the exact same `python -m tools.gate check`.
   - Keep `tools/gate.py` zero third-party dependencies (stdlib only).
 - **From `monospace-studio`** (`tools/gate.mjs`, `tools/checks/`):
-  - Add JS/web checks when viewers grow beyond single HTML files: `eslint`, `prettier`, `cspell` (spell check with `project-words.txt`), `markdownlint-cli2`.
-  - Add `commitlint` (Conventional Commits) and `editorconfig` / `editorconfig-checker`.
-  - Consider structural/complexity guards (`ast-metrics`, `crap`) or targeted smoke tests once viewer logic is modularized.
-- **From `monospace`** (`xtask`):
+  - Add JS/web checks when viewers grow beyond single HTML files: `eslint` and targeted structural/complexity guards (`ast-metrics`, `crap`) or smoke tests once viewer logic is modularized.
+- **From `monospace`** (`xtask`, `.github/workflows/`):
   - Add a `verify` mode (`fix` then `check`) for commit/PR boundaries while CI and `pre-commit` run pure `check`.
   - Add a `setup` command to install hooks and verify required local tools.
   - Keep focused subset runs (`python -m tools.gate check syntax tests`).
+  - `.github/workflows/pages.yml` — deploy generalized static viewers to GitHub Pages.
+  - Consider `.github/workflows/release.yml` when packaging `mermaid-check` or CLIs, and `llms.txt` as a lightweight index for AI tools.
 - **Repo-specific checks to add**:
   - HTML/JS syntax check for standalone viewers (e.g. extract inline `<script>` and run `node --check`).
   - Smoke test `md2epub.py` and `md2print.py` on a fixture `.md` file (when optional deps are installed).
-  - Validate `SKILL.md` frontmatter (`name`, `description`) and verify every relative `../../tools/...` link exists.
