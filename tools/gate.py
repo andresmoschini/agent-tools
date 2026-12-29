@@ -4,17 +4,22 @@ Usage:
     python -m tools.gate check [step...]
 
 Steps (canonical order):
-    syntax   Compile all Python files in memory (no syntax errors).
-    tests    Run unittest discovery under tests/.
-    skills   Verify SKILL.md frontmatter and relative ../../tools/ references.
-    secrets  Scan text files for obvious accidental credentials.
+    syntax     Compile all Python files in memory (no syntax errors).
+    viewer_js  Check inline JavaScript syntax in HTML files with node --check.
+    tests      Run unittest discovery under tests/.
+    skills     Verify SKILL.md frontmatter and relative ../../tools/ references.
+    secrets    Scan text files for obvious accidental credentials.
 """
 
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -77,6 +82,54 @@ def iter_files(root: Path = ROOT) -> list[Path]:
     return sorted(files)
 
 
+JS_SCRIPT_TYPES = {
+    "",
+    "text/javascript",
+    "application/javascript",
+    "application/ecmascript",
+    "text/ecmascript",
+    "module",
+}
+
+
+class _InlineScriptExtractor(HTMLParser):
+    """Extract inline JavaScript <script> blocks from an HTML document."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.scripts: list[tuple[int, bool, str]] = []
+        self._in_script = False
+        self._start_line = 0
+        self._is_module = False
+        self._chunks: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.lower() != "script":
+            return
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        if "src" in attr_map:
+            return
+        script_type = attr_map.get("type", "").split(";", 1)[0].strip().lower()
+        if script_type not in JS_SCRIPT_TYPES:
+            return
+        self._in_script = True
+        self._start_line = self.getpos()[0]
+        self._is_module = script_type == "module"
+        self._chunks = []
+
+    def handle_data(self, data: str) -> None:
+        if self._in_script:
+            self._chunks.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if self._in_script and tag.lower() == "script":
+            code = "".join(self._chunks)
+            if code.strip():
+                self.scripts.append((self._start_line, self._is_module, code))
+            self._in_script = False
+            self._chunks = []
+
+
 def check_syntax(root: Path = ROOT) -> list[str]:
     errors: list[str] = []
     for path in iter_files(root):
@@ -88,6 +141,58 @@ def check_syntax(root: Path = ROOT) -> list[str]:
             compile(source, str(rel), "exec")
         except (SyntaxError, UnicodeDecodeError) as exc:
             errors.append(f"{rel}: {exc}")
+    return errors
+
+
+def check_viewer_js(root: Path = ROOT) -> list[str]:
+    errors: list[str] = []
+    targets: list[tuple[Path, int, int, bool, str]] = []
+    for path in iter_files(root):
+        if path.suffix.lower() not in {".html", ".htm"}:
+            continue
+        rel = path.relative_to(root)
+        try:
+            source = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError as exc:
+            errors.append(f"{rel}: {exc}")
+            continue
+        parser = _InlineScriptExtractor()
+        parser.feed(source)
+        parser.close()
+        for idx, (start_line, is_module, code) in enumerate(parser.scripts, start=1):
+            targets.append((rel, idx, start_line, is_module, code))
+
+    if not targets:
+        return errors
+
+    node = shutil.which("node")
+    if node is None:
+        errors.append(
+            "node executable not found on PATH (required for viewer_js; see .nvmrc and package.json)"
+        )
+        return errors
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_dir = Path(tmp)
+        for rel, idx, start_line, is_module, code in targets:
+            suffix = ".mjs" if is_module else ".js"
+            tmp_file = tmp_dir / f"script_{idx}{suffix}"
+            tmp_file.write_text(code, encoding="utf-8")
+            proc = subprocess.run(
+                [node, "--check", str(tmp_file)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+            if proc.returncode != 0:
+                raw_err = (proc.stderr or proc.stdout).strip().replace(str(tmp_file), str(rel))
+                detail = next(
+                    (line.strip() for line in raw_err.splitlines() if "SyntaxError" in line),
+                    raw_err.splitlines()[0] if raw_err else f"exit code {proc.returncode}",
+                )
+                errors.append(f"{rel} (script #{idx}, line {start_line}): {detail}")
     return errors
 
 
@@ -155,6 +260,7 @@ def check_secrets(root: Path = ROOT) -> list[str]:
 
 STEPS = {
     "syntax": check_syntax,
+    "viewer_js": check_viewer_js,
     "tests": check_tests,
     "skills": check_skills,
     "secrets": check_secrets,

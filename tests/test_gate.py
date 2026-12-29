@@ -79,6 +79,54 @@ class GateSmokeTests(unittest.TestCase):
             self.assertTrue(any("ci.yml" in e for e in errors))
             self.assertTrue(any("pre-commit" in e for e in errors))
 
+    def test_viewer_js_valid_and_skipped_scripts_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "ok.html").write_text(
+                """<!DOCTYPE html>
+<html><head>
+<script src="https://example.com/lib.js"></script>
+<script type="text/plain" id="mmd">flowchart LR
+  A --> B</script>
+<script type="application/json">{"not": js}</script>
+<script type="module">export const ok = 1 < 2 && 3 > 1;</script>
+<script>
+const msg = "hello";
+if (msg.length > 0 && msg.length < 10) console.log(msg);
+</script>
+</head></html>
+""",
+                encoding="utf-8",
+            )
+
+            self.assertEqual(gate.check_viewer_js(root), [])
+
+    def test_viewer_js_catches_syntax_error_with_file_and_script_ref(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "broken.html").write_text(
+                """<!DOCTYPE html>
+<html><body>
+<script type="text/plain">this is not js</script>
+<script>
+const ok = 1;
+</script>
+<script>
+const bad = ;
+</script>
+</body></html>
+""",
+                encoding="utf-8",
+            )
+
+            errors = gate.check_viewer_js(root)
+
+            self.assertEqual(len(errors), 1)
+            self.assertIn("broken.html", errors[0])
+            self.assertIn("script #2", errors[0])
+            self.assertIn("line 7", errors[0])
+            self.assertIn("SyntaxError", errors[0])
+
 
 if __name__ == "__main__":
     unittest.main()

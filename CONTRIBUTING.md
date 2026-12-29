@@ -6,14 +6,14 @@ until resolved).
 ## Prerequisites
 
 - **Python** 3.12+ (pinned to `3.13` in `.python-version`) for `tools/gate.py` and the Python CLIs.
+- **Node.js** 22.12+ (pinned to `24` in `.nvmrc`) for the `viewer_js` gate check (`node --check`)
+  and `npm` to install the pinned `mermaid` bundle (`package.json` + `package-lock.json`).
 - **Git** with POSIX `sh` support for `.githooks/`.
 - Optional (only for specific tools):
   - **`uv`** to install optional Python extras declared in `pyproject.toml` and locked in `uv.lock`:
     - `epub`: `ebooklib` and `markdown` for `tools/md2epub/`
     - `print`: `markdown-it-py`, `pygments`, and `PyMuPDF` for `tools/md2print/` (and Mermaid PNG
       rendering in `tools/md2epub/`)
-  - **Node.js** 22.12+ (pinned to `24` in `.nvmrc`) and `npm` to install the pinned `mermaid`
-    bundle (`package.json` + `package-lock.json`).
   - Headless Chrome/Edge (plus `SumatraPDF` on Windows for `--print` / `--open`).
 
 ## Setup
@@ -46,12 +46,13 @@ Without `uv`, you can install an extra directly with `pip` (for example,
 `python -m tools.gate check` is the single definition of green (used by `.githooks/pre-commit`, CI,
 and local terminal runs).
 
-| Step      | What it checks                                                                 |
-| --------- | ------------------------------------------------------------------------------ |
-| `syntax`  | Compiles every `.py` file in memory (no syntax errors).                        |
-| `tests`   | Runs `unittest` discovery under `tests/`.                                      |
-| `skills`  | Verifies `SKILL.md` frontmatter and every relative `../../tools/` reference.   |
-| `secrets` | Scans text files for obvious accidental credentials (private keys, API keys).  |
+| Step        | What it checks                                                                 |
+| ----------- | ------------------------------------------------------------------------------ |
+| `syntax`    | Compiles every `.py` file in memory (no syntax errors).                        |
+| `viewer_js` | Checks inline JavaScript `<script>` blocks in HTML files with `node --check`.  |
+| `tests`     | Runs `unittest` discovery under `tests/`.                                      |
+| `skills`    | Verifies `SKILL.md` frontmatter and every relative `../../tools/` reference.   |
+| `secrets`   | Scans text files for obvious accidental credentials (private keys, API keys).  |
 
 Run a focused subset while iterating:
 

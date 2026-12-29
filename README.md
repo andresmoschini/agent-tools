@@ -46,9 +46,10 @@ python -m tools.gate check
 
 Current steps:
 1. `syntax` — compiles every `.py` file in memory (no syntax errors).
-2. `tests` — runs `unittest` discovery under `tests/`.
-3. `skills` — verifies `SKILL.md` frontmatter and relative `../../tools/` references.
-4. `secrets` — scans repository text files for accidental credentials.
+2. `viewer_js` — checks inline JavaScript `<script>` blocks in HTML files with `node --check`.
+3. `tests` — runs `unittest` discovery under `tests/`.
+4. `skills` — verifies `SKILL.md` frontmatter and relative `../../tools/` references.
+5. `secrets` — scans repository text files for accidental credentials.
 
 Planned improvements are tracked in [ROADMAP.md](ROADMAP.md).
 
