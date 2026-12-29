@@ -31,31 +31,31 @@ SECRET_PATTERNS = (
 TEXT_SUFFIXES = {".py", ".mjs", ".js", ".md", ".css", ".html", ".toml", ".json", ".txt"}
 
 
-def iter_files() -> list[Path]:
+def iter_files(root: Path = ROOT) -> list[Path]:
     files: list[Path] = []
-    for path in ROOT.rglob("*"):
+    for path in root.rglob("*"):
         if not path.is_file():
             continue
-        if any(part in IGNORED_DIRS for part in path.relative_to(ROOT).parts):
+        if any(part in IGNORED_DIRS for part in path.relative_to(root).parts):
             continue
         files.append(path)
     return sorted(files)
 
 
-def check_syntax() -> list[str]:
+def check_syntax(root: Path = ROOT) -> list[str]:
     errors: list[str] = []
-    for path in iter_files():
+    for path in iter_files(root):
         if path.suffix != ".py":
             continue
         try:
             py_compile.compile(str(path), doraise=True)
         except py_compile.PyCompileError as exc:
-            errors.append(f"{path.relative_to(ROOT)}: {exc.msg}")
+            errors.append(f"{path.relative_to(root)}: {exc.msg}")
     return errors
 
 
-def check_tests() -> list[str]:
-    tests_dir = ROOT / "tests"
+def check_tests(root: Path = ROOT) -> list[str]:
+    tests_dir = root / "tests"
     if not tests_dir.is_dir():
         return ["missing tests/ directory"]
     suite = unittest.defaultTestLoader.discover(str(tests_dir))
@@ -66,14 +66,14 @@ def check_tests() -> list[str]:
     return []
 
 
-def check_skills() -> list[str]:
+def check_skills(root: Path = ROOT) -> list[str]:
     errors: list[str] = []
-    skills_dir = ROOT / "skills"
+    skills_dir = root / "skills"
     if not skills_dir.is_dir():
         return ["missing skills/ directory"]
     ref_re = re.compile(r"\.\./\.\./tools/[A-Za-z0-9_./-]+")
     for skill_md in sorted(skills_dir.glob("*/SKILL.md")):
-        rel = skill_md.relative_to(ROOT)
+        rel = skill_md.relative_to(root)
         text = skill_md.read_text(encoding="utf-8")
         if not text.startswith("---\n"):
             errors.append(f"{rel}: missing YAML frontmatter")
@@ -91,15 +91,15 @@ def check_skills() -> list[str]:
     return errors
 
 
-def check_secrets() -> list[str]:
+def check_secrets(root: Path = ROOT) -> list[str]:
     errors: list[str] = []
-    for path in iter_files():
+    for path in iter_files(root):
         if path.suffix.lower() not in TEXT_SUFFIXES:
             continue
         if path == Path(__file__).resolve():
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
-        rel = path.relative_to(ROOT)
+        rel = path.relative_to(root)
         for name, pattern in SECRET_PATTERNS:
             if pattern.search(text):
                 errors.append(f"{rel}: matched secret pattern '{name}'")
