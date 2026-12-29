@@ -73,7 +73,9 @@ def check_skills(root: Path = ROOT) -> list[str]:
     if not skills_dir.is_dir():
         return ["missing skills/ directory"]
     ref_re = re.compile(r"\.\./\.\./tools/[A-Za-z0-9_./-]+")
+    stale_script_re = re.compile(r"(?<![A-Za-z0-9_/-])scripts/[A-Za-z0-9_.-]+\.py\b")
     for skill_md in sorted(skills_dir.glob("*/SKILL.md")):
+        skill_dir = skill_md.parent
         rel = skill_md.relative_to(root)
         text = skill_md.read_text(encoding="utf-8")
         if not text.startswith("---\n"):
@@ -83,12 +85,20 @@ def check_skills(root: Path = ROOT) -> list[str]:
         frontmatter = text[4:end] if end != -1 else ""
         if "name:" not in frontmatter or "description:" not in frontmatter:
             errors.append(f"{rel}: frontmatter must include name and description")
-        for match in ref_re.findall(text):
-            if match.endswith("..."):
-                continue
-            target = (skill_md.parent / match).resolve()
-            if not target.exists():
-                errors.append(f"{rel}: broken tool reference {match}")
+
+        docs_to_check = [skill_md, *sorted((skill_dir / "references").glob("*.md"))]
+        for doc in docs_to_check:
+            doc_rel = doc.relative_to(root)
+            doc_text = text if doc == skill_md else doc.read_text(encoding="utf-8")
+            for match in ref_re.findall(doc_text):
+                if match.endswith("..."):
+                    continue
+                target = (skill_dir / match).resolve()
+                if not target.exists():
+                    errors.append(f"{doc_rel}: broken tool reference {match}")
+            for match in stale_script_re.findall(doc_text):
+                if not (skill_dir / match).exists():
+                    errors.append(f"{doc_rel}: stale script reference {match}")
     return errors
 
 

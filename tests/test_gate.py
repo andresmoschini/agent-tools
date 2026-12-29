@@ -34,6 +34,29 @@ class GateSmokeTests(unittest.TestCase):
             self.assertIn("bad.py", errors[0])
             self.assertFalse((root / "__pycache__").exists())
 
+    def test_skills_check_catches_broken_and_stale_refs_in_references(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill_dir = root / "skills" / "demo"
+            refs_dir = skill_dir / "references"
+            refs_dir.mkdir(parents=True)
+            (root / "tools" / "demo").mkdir(parents=True)
+            (root / "tools" / "demo" / "run.py").write_text("pass\n", encoding="utf-8")
+            (skill_dir / "SKILL.md").write_text(
+                "---\nname: demo\ndescription: Demo skill\n---\n\nRun ../../tools/demo/run.py\n",
+                encoding="utf-8",
+            )
+            (refs_dir / "guide.md").write_text(
+                "Broken ../../tools/demo/missing.py and stale scripts/old.py\n",
+                encoding="utf-8",
+            )
+
+            errors = gate.check_skills(root)
+
+            self.assertEqual(len(errors), 2)
+            self.assertTrue(any("missing.py" in e for e in errors))
+            self.assertTrue(any("scripts/old.py" in e for e in errors))
+
 
 if __name__ == "__main__":
     unittest.main()
