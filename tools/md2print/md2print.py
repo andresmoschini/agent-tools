@@ -22,12 +22,23 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
 
-import fitz  # PyMuPDF
-from markdown_it import MarkdownIt
-from pygments import highlight
-from pygments.formatters import HtmlFormatter
-from pygments.lexers import TextLexer, get_lexer_by_name
-from pygments.util import ClassNotFound
+try:
+    import fitz  # PyMuPDF
+except ImportError:
+    sys.exit("md2print: missing PyMuPDF. Install it with: pip install PyMuPDF")
+
+try:
+    from markdown_it import MarkdownIt
+except ImportError:
+    sys.exit("md2print: missing markdown-it-py. Install it with: pip install markdown-it-py")
+
+try:
+    from pygments import highlight
+    from pygments.formatters import HtmlFormatter
+    from pygments.lexers import TextLexer, get_lexer_by_name
+    from pygments.util import ClassNotFound
+except ImportError:
+    sys.exit("md2print: missing pygments. Install it with: pip install pygments")
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 CSS_PATH = SCRIPT_DIR / "github-print.css"
