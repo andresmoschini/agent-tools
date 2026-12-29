@@ -61,3 +61,7 @@ Inspired by the conventions already running across all three sibling repos (`inv
 - **Repo-specific checks to add**:
   - [x] HTML/JS syntax check for standalone viewers (`viewer_js` in `tools/gate.py` extracts inline `<script>` blocks and runs `node --check`).
   - Smoke test `md2epub.py` and `md2print.py` on a fixture `.md` file (when optional deps are installed).
+
+## 6. `md2epub` enhancements
+
+- [ ] **Build a single EPUB from a folder of Markdown files** — accept a directory path in `tools/md2epub/md2epub.py` (and expose it in `skills/markdown-to-epub/SKILL.md`), combine its `.md` files in a deterministic order (e.g., numeric/alphabetic sort, optional ordering/metadata or `README`/`index` handling), preserve intra-chapter links/headings in the TOC, and resolve relative image paths per source file.
