@@ -25,12 +25,12 @@ from urllib.parse import unquote, urlparse
 try:
     import fitz  # PyMuPDF
 except ImportError:
-    sys.exit("md2print: missing PyMuPDF. Install it with: pip install PyMuPDF")
+    fitz = None  # type: ignore[assignment]
 
 try:
     from markdown_it import MarkdownIt
 except ImportError:
-    sys.exit("md2print: missing markdown-it-py. Install it with: pip install markdown-it-py")
+    MarkdownIt = None  # type: ignore[assignment,misc]
 
 try:
     from pygments import highlight
@@ -38,7 +38,11 @@ try:
     from pygments.lexers import TextLexer, get_lexer_by_name
     from pygments.util import ClassNotFound
 except ImportError:
-    sys.exit("md2print: missing pygments. Install it with: pip install pygments")
+    highlight = None  # type: ignore[assignment]
+    HtmlFormatter = None  # type: ignore[assignment,misc]
+    TextLexer = None  # type: ignore[assignment,misc]
+    get_lexer_by_name = None  # type: ignore[assignment]
+    ClassNotFound = Exception  # type: ignore[assignment,misc]
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 CSS_PATH = SCRIPT_DIR / "github-print.css"
@@ -729,9 +733,26 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def ensure_dependencies() -> None:
+    missing: list[str] = []
+    if fitz is None:
+        missing.append("PyMuPDF")
+    if MarkdownIt is None:
+        missing.append("markdown-it-py")
+    if highlight is None:
+        missing.append("pygments")
+    if missing:
+        names = ", ".join(missing)
+        sys.exit(
+            f"md2print: missing {names}. "
+            "Install optional dependencies with: uv sync --extra print"
+        )
+
+
 def main() -> int:
     ensure_utf8_stdio()
     args = build_parser().parse_args()
+    ensure_dependencies()
 
     md_path: Path = args.input.resolve()
     if not md_path.is_file():
