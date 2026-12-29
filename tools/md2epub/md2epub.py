@@ -54,19 +54,6 @@ except ImportError:
 
 # --- Configuration --------------------------------------------------------------------------------
 
-#: Fence languages that are rendered as code. Anything not listed is still fenced, but a language
-#: the renderer does not understand is dropped so a reader never shows `~~~python` as a caption.
-#: `text` is here because terminal drawings and file excerpts are written as `text` and must survive
-#: exactly: their alignment is content, not decoration.
-CODE_LANGUAGES = {
-    "text", "plaintext", "console", "shell", "sh", "bash", "zsh", "fish",
-    "python", "py", "js", "javascript", "ts", "typescript", "jsx", "tsx",
-    "rust", "rs", "go", "java", "kotlin", "swift", "c", "h", "cpp", "csharp",
-    "ruby", "rb", "php", "sql", "html", "xml", "json", "yaml", "yml", "toml",
-    "ini", "cfg", "diff", "patch", "make", "dockerfile", "lua", "perl", "r",
-    "matlab", "haskell", "elm", "wgsl", "glsl",
-}
-
 #: Languages whose identifiers should be folded to ASCII in *file names and navigation labels*.
 #: Non-ASCII inside an epub is perfectly legal, but it is the single most common source of trouble
 #: with readers, zip tools and filesystem encodings, and a name nobody can type is a name a person
@@ -720,7 +707,7 @@ def build(
     book.spine = ["nav", *items]
 
     if cover:
-        add_cover(book, cover, language)
+        add_cover(book, cover)
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     epub.write_epub(str(destination), book, {})
@@ -735,7 +722,7 @@ def build(
     }
 
 
-def add_cover(book: epub.EpubBook, cover: Path, language: str) -> None:
+def add_cover(book: epub.EpubBook, cover: Path) -> None:
     """Publishes an image as the book's cover.
 
     **A cover image and a cover *page* are two different things.** `EpubCover` publishes the image;
