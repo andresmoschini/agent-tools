@@ -37,7 +37,7 @@ or `--out` for an explicit path), aborts if verification fails, and forwards `--
 | `--lang` | `es`, `en`, `pt`… Sets the package language, so a reader picks the right hyphenation and font. Guess it from the text, not from habit. |
 | `--title` | Defaults to the document's first `#`. Pass it when the H1 is a filename-ish slug or the book needs a different name than its sections. |
 | `--author` | Goes into the metadata. Books with no author show up as anonymous in every reader. |
-| `--cover` | A `.png` or `.jpg`. Also published as a cover page, because a thumbnail and a page are two different things. |
+| `--cover` | A `.png` or `.jpg`. Published as the package's declared cover image (`create_page=False`; readers generate thumbnails from it without an extra XHTML cover page). |
 | `--description` | What a book store shows under the title. |
 | `--verify` | Opens the book and reports what is wrong. Use it whenever you care whether the output is readable. |
 | `--deep` | Renders through Calibre as well — a second, independent implementation, which is the only way to catch something only the script believes about the format. Needs `ebook-convert` on the PATH. |
@@ -185,8 +185,9 @@ process the password exists only as a value on this process's stack.
 pip install ebooklib markdown          # Windows may need: pip install --user ebooklib markdown
 ```
 
-Calibre is optional, and only `--deep` needs it. Nothing else does: building a book and sending one
-use only the standard library, so there is no path where a missing Calibre stops the work.
+Calibre is optional, and only `--deep` needs it. Building an EPUB needs `ebooklib` and `markdown`
+(plus headless Chrome/Edge and `PyMuPDF` when rendering Mermaid blocks), while sending via
+`send_to_kindle.py` uses only the Python standard library.
 
 If a machine has neither, the alternative is Calibre alone: `ebook-convert NOTES.md book.epub`. It
 works and it is worse — the Markdown comes from Calibre's converter rather than from a library whose

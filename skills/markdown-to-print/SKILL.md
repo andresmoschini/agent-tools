@@ -43,8 +43,9 @@ When the skill is symlinked/junctioned from `agent-tools/skills/markdown-to-prin
 - **Do not clutter draft repos.** `monospace-drafts/.gitignore` does not ignore `*.pdf`. Pass
   `--temp` when only previewing (`--open`); `--print` already defaults to `%TEMP%\md2print\`.
 - **Printer paper mismatch.** The `Xerox Phaser 3020` Windows driver defaults to `Letter` while
-  existing Typora exports are `A4`. `--print` explicitly sends `paper=A4,landscape,shrink` to
-  SumatraPDF so pages never clip; pass `--paper letter` if the tray holds Letter paper.
+  existing Typora exports are `A4`. `--print` explicitly sends `paper=A4,portrait,shrink` with a
+  pre-rotated 2-up PDF by default (`--print-rotate auto`, or `paper=A4,landscape,shrink` with
+  `--print-rotate none`) so pages never clip; pass `--paper letter` if the tray holds Letter paper.
 - **Simplex printer.** `Xerox Phaser 3020` is single-sided. For manual duplex, run with
   `--pages odd`, flip the stack, then run with `--pages even`.
 - **Local fonts & Mermaid.** Reuses Typora's `Open Sans` `.woff2` files from

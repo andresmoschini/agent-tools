@@ -21,7 +21,7 @@ for n in sorted(z.namelist()):
 "
 ```
 
-The fix is the `Chapter` class in `scripts/md2epub.py`, which writes the `<link>` itself with the
+The fix is the `Chapter` class in `<skill>/../../tools/md2epub/md2epub.py`, which writes the `<link>` itself with the
 path the manifest publishes. Do not "fix" it by moving the stylesheet into `text/` — that trades the
 bug for a book whose CSS sits among its chapters.
 
@@ -131,7 +131,7 @@ the variable name is what the error message tells you to set, whichever source y
 left unclosed. The file has to be TOML, not INI: `key = "value"` with quotes, and no `:` instead of
 `=`.
 
-## The send fails with `socket.gaierror` or a connection error
+## The send succeeded, but the book never arrived
 
 This is the common failure and it produces no error at all. Amazon **discards** mail from an address
 that is not on the _Approved Personal Document Email List_, without bouncing it.
@@ -145,11 +145,11 @@ Amazon retries delivery for 60 days, so a book sent before the address was appro
 later without being sent again. Nothing needs resending; the fix is the approval.
 
 Other causes, in order: the device is offline (books wait for it), or the password was not an app
-password and the send failed with exit code 1 — check what `calibre-smtp` printed.
+password and the send failed with exit code 1 — check what `send_to_kindle.py` printed.
 
 ## A send fails and the error does not say what is wrong
 
-Run `scripts/check_credential.py`. It separates the two questions a library's error message merges:
+Run `<skill>/../../tools/md2epub/check_credential.py`. It separates the two questions a library's error message merges:
 is the credential wrong, or is the program wrong? It prints each step — connection, STARTTLS,
 authentication — with the server's own text, and sends nothing.
 

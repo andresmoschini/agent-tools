@@ -10,7 +10,7 @@ keep their line breaks.
     python md2epub.py doc.md out.epub --lang es --title "..." --author "..."
 
 Requires `ebooklib` and `markdown`. `ebook-convert` (from Calibre) is optional and only used by
-`--verify`, which renders the result through a second engine to catch what this one got wrong.
+`--deep`, which renders the result through a second engine to catch what this one got wrong.
 
 ## Why this script exists rather than a prompt
 

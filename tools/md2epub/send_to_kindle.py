@@ -52,17 +52,14 @@ password into a text editor.
 `KINDLE_ADDRESS` is not a secret but it is per-account, so it lives with the rest rather than on a
 command line.
 
-## Why calibre-smtp and not smtplib
+## Why smtplib and not calibre-smtp
 
-Calibre is almost always installed on a machine that has books in it, and `calibre-smtp` is the
-piece of it that already handles TLS, CA bundles, and the awkward difference between implicit TLS
-(port 465) and STARTTLS (port 587). Its **filter mode** takes a complete message on stdin, which is
-what makes it usable here: this script builds the whole MIME message — headers, body, attachment —
-and hands it over, so the message is assembled by code that is in this file and can be read, rather
-than by a library whose assembly rules would have to be trusted.
-
-If calibre is not installed, `python -m smtplib` is not a fallback that works; use any SMTP client
-and attach the file by hand.
+This script authenticates and sends directly with Python's standard-library `smtplib` over STARTTLS
+(port 587) or implicit SSL (port 465), verifying certificates with `ssl.create_default_context()`.
+Shelling out to `calibre-smtp` would require passing the password via `--password` on the command
+line (exposing it to process listings) or sending an empty credential and receiving a misleading
+`530 Authentication Required`. Using `smtplib` keeps the password in-process with zero external
+dependencies.
 """
 
 from __future__ import annotations
