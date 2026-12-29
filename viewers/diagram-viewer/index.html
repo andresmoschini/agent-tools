@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Diagramas de arquitectura y secuencia — invoice-reader</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Printable A4 Diagram Sheet</title>
 <style>
   @page { size: A4 portrait; margin: 8mm; }
 
@@ -15,7 +16,45 @@
     background: #fff;
   }
 
-  .hoja {
+  .toolbar {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #ffffff;
+    border-bottom: 1px solid #d7dce8;
+    font-size: 13px;
+    z-index: 20;
+  }
+  .toolbar-title {
+    font-weight: 600;
+    margin-right: auto;
+    color: #0f172a;
+  }
+  .toolbar button {
+    appearance: none;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #fff;
+    color: #0f172a;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .toolbar button:hover { background: #f1f5f9; }
+  .toolbar button.primary {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #fff;
+  }
+  .toolbar button.primary:hover { background: #1e293b; }
+
+  .sheet {
     width: 194mm;
     height: 281mm;
     padding: 0 1mm;
@@ -27,12 +66,12 @@
     overflow: hidden;
   }
 
-  .hoja:last-of-type {
+  .sheet:last-of-type {
     page-break-after: auto;
     break-after: auto;
   }
 
-  .hoja h2 {
+  .sheet h2 {
     font-size: 10.5pt;
     font-weight: 600;
     margin: 0 0 1.5mm 0;
@@ -40,7 +79,7 @@
     border-bottom: 0.4mm solid #c9cfe0;
   }
 
-  .hoja h2 .tipo {
+  .sheet h2 .sheet-type {
     font-size: 8pt;
     font-weight: 400;
     text-transform: uppercase;
@@ -49,7 +88,7 @@
     margin-right: 2mm;
   }
 
-  .hoja .lienzo {
+  .sheet .canvas {
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
@@ -57,16 +96,35 @@
     justify-content: center;
   }
 
-  .hoja img {
+  .sheet img {
     max-width: 100%;
     max-height: 100%;
     width: auto;
     height: auto;
   }
 
+  .placeholder {
+    text-align: center;
+    color: #64748b;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 12px;
+    padding: 40px 32px;
+    max-width: 130mm;
+  }
+  .placeholder h3 {
+    margin: 0 0 8px;
+    font-size: 13pt;
+    color: #0f172a;
+  }
+  .placeholder p {
+    margin: 0;
+    font-size: 9.5pt;
+    line-height: 1.5;
+  }
+
   @media screen {
     body { background: #eceef4; }
-    .hoja {
+    .sheet {
       background: #fff;
       margin: 8mm auto;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
@@ -74,65 +132,150 @@
       width: 210mm;
     }
   }
+
+  @media print {
+    .toolbar { display: none !important; }
+    .placeholder { border-color: #94a3b8; }
+  }
 </style>
 </head>
 <body>
 
-  <section class="hoja">
-    <h2><span class="tipo">Arquitectura</span>AWS — Serverless asíncrono (S3 + CloudFront + API Gateway + SQS + Lambda + DynamoDB)</h2>
-    <div class="lienzo">
-      <img src="arquitectura_e_infraestructura_aws_poc.svg" alt="Diagrama de arquitectura en AWS">
-    </div>
-  </section>
+  <div class="toolbar" role="toolbar" aria-label="Printable sheet controls">
+    <span class="toolbar-title">Printable A4 Diagram Sheet</span>
+    <button type="button" id="addFilesBtn">Add SVG files</button>
+    <button type="button" id="sampleBtn">Load sample sheet</button>
+    <button type="button" id="clearBtn">Clear</button>
+    <button type="button" id="printBtn" class="primary">Print A4</button>
+  </div>
 
-  <section class="hoja">
-    <h2><span class="tipo">Arquitectura</span>Microsoft Azure — Static Web Apps + Functions + Queue Storage + Container Apps</h2>
-    <div class="lienzo">
-      <img src="arquitectura_e_infraestructura_azure_poc.svg" alt="Diagrama de arquitectura en Azure">
-    </div>
-  </section>
+  <main id="sheets"></main>
+  <input type="file" id="fileInput" accept=".svg,image/svg+xml" multiple hidden>
 
-  <section class="hoja">
-    <h2><span class="tipo">Arquitectura</span>Google Cloud — Firebase Hosting + Cloud Run + Pub/Sub + Cloud Storage + Firestore</h2>
-    <div class="lienzo">
-      <img src="arquitectura_e_infraestructura_gcp_poc.svg" alt="Diagrama de arquitectura en Google Cloud">
-    </div>
-  </section>
+<script>
+(() => {
+  'use strict';
 
-  <section class="hoja">
-    <h2><span class="tipo">Arquitectura</span>Híbrida — Cloudflare Pages + AWS Serverless (costo $0)</h2>
-    <div class="lienzo">
-      <img src="arquitectura_h_brida_cloudflare_aws_poc.svg" alt="Diagrama de arquitectura híbrida Cloudflare y AWS">
-    </div>
-  </section>
+  const SAMPLE_DIAGRAMS = [
+    {
+      label: 'Architecture',
+      title: 'Service overview (sample)',
+      src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 260" width="720" height="260" font-family="Segoe UI, Arial, sans-serif">
+          <rect width="720" height="260" fill="#ffffff"/>
+          <rect x="30" y="90" width="160" height="80" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="110" y="135" text-anchor="middle" font-size="14" font-weight="600" fill="#1e3a8a">Client</text>
+          <rect x="280" y="90" width="160" height="80" rx="8" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5"/>
+          <text x="360" y="135" text-anchor="middle" font-size="14" font-weight="600" fill="#4c1d95">API</text>
+          <rect x="530" y="90" width="160" height="80" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+          <text x="610" y="135" text-anchor="middle" font-size="14" font-weight="600" fill="#065f46">Database</text>
+          <line x1="190" y1="130" x2="280" y2="130" stroke="#475569" stroke-width="2"/>
+          <line x1="440" y1="130" x2="530" y2="130" stroke="#475569" stroke-width="2"/>
+        </svg>`
+      ),
+    },
+    {
+      label: 'Sequence',
+      title: 'Request lifecycle (sample)',
+      src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" width="640" height="280" font-family="Segoe UI, Arial, sans-serif">
+          <rect width="640" height="280" fill="#ffffff"/>
+          <rect x="70" y="24" width="120" height="36" rx="6" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="130" y="47" text-anchor="middle" font-size="13" font-weight="600" fill="#1e3a8a">Caller</text>
+          <rect x="450" y="24" width="120" height="36" rx="6" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="510" y="47" text-anchor="middle" font-size="13" font-weight="600" fill="#065f46">Handler</text>
+          <line x1="130" y1="60" x2="130" y2="250" stroke="#94a3b8" stroke-dasharray="5 5"/>
+          <line x1="510" y1="60" x2="510" y2="250" stroke="#94a3b8" stroke-dasharray="5 5"/>
+          <line x1="130" y1="120" x2="510" y2="120" stroke="#334155" stroke-width="1.8"/>
+          <text x="320" y="110" text-anchor="middle" font-size="12" fill="#0f172a">1. Request</text>
+          <line x1="510" y1="200" x2="130" y2="200" stroke="#334155" stroke-width="1.8" stroke-dasharray="4 3"/>
+          <text x="320" y="190" text-anchor="middle" font-size="12" fill="#0f172a">2. Response</text>
+        </svg>`
+      ),
+    },
+  ];
 
-  <section class="hoja">
-    <h2><span class="tipo">Secuencia</span>AWS — del POST /jobs a la descarga del {job_id}.json</h2>
-    <div class="lienzo">
-      <img src="secuencia_aws.svg" alt="Diagrama de secuencia del flujo en AWS">
-    </div>
-  </section>
+  const items = [];
+  const sheetsEl = document.getElementById('sheets');
+  const fileInput = document.getElementById('fileInput');
 
-  <section class="hoja">
-    <h2><span class="tipo">Secuencia</span>Microsoft Azure — del POST /api/jobs a la descarga del {job_id}.json</h2>
-    <div class="lienzo">
-      <img src="secuencia_azure.svg" alt="Diagrama de secuencia del flujo en Azure">
-    </div>
-  </section>
+  function escapeHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
 
-  <section class="hoja">
-    <h2><span class="tipo">Secuencia</span>Google Cloud — del POST /jobs a la descarga del {job_id}.json</h2>
-    <div class="lienzo">
-      <img src="secuencia_gcp.svg" alt="Diagrama de secuencia del flujo en Google Cloud">
-    </div>
-  </section>
+  function render() {
+    if (!items.length) {
+      sheetsEl.innerHTML = `
+        <section class="sheet">
+          <h2><span class="sheet-type">A4 Sheet</span>No diagrams added yet</h2>
+          <div class="canvas">
+            <div class="placeholder">
+              <h3>Drop SVG files here</h3>
+              <p>Use <strong>Add SVG files</strong> above, drag and drop one or more <code>.svg</code> files onto this page, or click <strong>Load sample sheet</strong> to preview the A4 print layout.</p>
+            </div>
+          </div>
+        </section>
+      `;
+      return;
+    }
 
-  <section class="hoja">
-    <h2><span class="tipo">Secuencia</span>Híbrida Cloudflare + AWS — del POST /jobs a la descarga del {job_id}.json</h2>
-    <div class="lienzo">
-      <img src="secuencia_cloudflare_aws.svg" alt="Diagrama de secuencia del flujo híbrido Cloudflare y AWS">
-    </div>
-  </section>
+    sheetsEl.innerHTML = items.map(item => `
+      <section class="sheet">
+        <h2><span class="sheet-type">${escapeHtml(item.label)}</span>${escapeHtml(item.title)}</h2>
+        <div class="canvas">
+          <img src="${item.src}" alt="${escapeHtml(item.title)}">
+        </div>
+      </section>
+    `).join('');
+  }
 
+  function addFiles(fileList) {
+    const files = Array.from(fileList).filter(f => f.name.toLowerCase().endsWith('.svg'));
+    files.forEach(file => {
+      items.push({
+        label: 'Diagram',
+        title: file.name.replace(/\.svg$/i, ''),
+        src: URL.createObjectURL(file),
+        isBlob: true,
+      });
+    });
+    render();
+  }
+
+  function clearAll() {
+    items.forEach(item => {
+      if (item.isBlob) URL.revokeObjectURL(item.src);
+    });
+    items.length = 0;
+    render();
+  }
+
+  document.getElementById('addFilesBtn').addEventListener('click', () => fileInput.click());
+  document.getElementById('sampleBtn').addEventListener('click', () => {
+    SAMPLE_DIAGRAMS.forEach(d => items.push({ ...d, isBlob: false }));
+    render();
+  });
+  document.getElementById('clearBtn').addEventListener('click', clearAll);
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+  fileInput.addEventListener('change', e => {
+    addFiles(e.target.files);
+    e.target.value = '';
+  });
+
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => {
+    e.preventDefault();
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      addFiles(e.dataTransfer.files);
+    }
+  });
+
+  render();
+})();
+</script>
 </body>
 </html>
