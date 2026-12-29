@@ -1,23 +1,43 @@
+# CI runs the same entry point the pre-commit hook runs, and nothing else.
 name: CI
 
 on:
-  pull_request:
   push:
     branches: [main]
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   gate:
     name: Quality gate
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version: "3.13"
-      - uses: actions/setup-node@v4
+          version: "0.14.0"
+          enable-cache: true
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: ".nvmrc"
-      - run: python -m tools.gate check
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install the tooling
+        run: uv run --locked python -m tools.gate setup
+
+      - name: Run the quality gate
+        env:
+          # editorconfig-checker fetches its binary from GitHub Releases at runtime; passing the
+          # workflow token avoids unauthenticated API rate limits on shared runners.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: uv run --locked python -m tools.gate check
