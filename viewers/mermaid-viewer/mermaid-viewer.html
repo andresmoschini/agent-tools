@@ -922,6 +922,7 @@
 
     <button class="btn" id="loadMmdBtn" title="Load local .mmd, .md, .markdown, or .txt files">Open files</button>
     <button class="btn" id="exportSvgBtn" title="Download clean SVG of the active diagram">Export SVG</button>
+    <button class="btn" id="exportPngBtn" title="Download 2x PNG raster image of the active diagram">Export PNG</button>
     <button class="btn" id="printBtn" title="Print active diagram">Print</button>
     <button class="btn icon-only" id="themeBtn" title="Toggle light/dark theme (D)">☀</button>
     <button class="btn icon-only" id="helpBtn" title="Keyboard shortcuts (?)">?</button>
@@ -2281,6 +2282,101 @@ stateDiagram-v2
     a.click();
     URL.revokeObjectURL(a.href);
     showToast('SVG exported');
+  });
+
+  function resolveSvgDimensions(svgEl, pane) {
+    const parsePx = val => {
+      if (!val || String(val).includes('%')) return 0;
+      const n = parseFloat(val);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    };
+    let width = parsePx(svgEl.getAttribute('width'));
+    let height = parsePx(svgEl.getAttribute('height'));
+    if ((!width || !height) && svgEl.getAttribute('viewBox')) {
+      const parts = svgEl.getAttribute('viewBox').trim().split(/[\s,]+/).map(Number);
+      if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
+        width = width || parts[2];
+        height = height || parts[3];
+      }
+    }
+    if (!width || !height) {
+      width = width || pane.baseW || svgEl.getBoundingClientRect().width || 1000;
+      height = height || pane.baseH || svgEl.getBoundingClientRect().height || 800;
+    }
+    return { width: Math.ceil(width), height: Math.ceil(height) };
+  }
+
+  $('exportPngBtn').addEventListener('click', () => {
+    const pane = state.panes[state.activePane];
+    const svgEl = svgHostEls[state.activePane].querySelector('svg');
+    const d = diagrams.get(pane.id);
+    if (!svgEl || !d) {
+      showToast('No rendered diagram available to export');
+      return;
+    }
+
+    const { width, height } = resolveSvgDimensions(svgEl, pane);
+    const clone = buildCleanSvgClone(svgEl);
+    if (!clone.getAttribute('xmlns')) {
+      clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    }
+    if (!clone.getAttribute('viewBox')) {
+      clone.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    }
+    clone.setAttribute('width', String(width));
+    clone.setAttribute('height', String(height));
+    clone.style.width = '';
+    clone.style.height = '';
+
+    const serializer = new XMLSerializer();
+    const svgStr = serializer.serializeToString(clone);
+    const dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+    const scale = 2;
+    const outW = Math.min(16384, Math.max(1, Math.round(width * scale)));
+    const outH = Math.min(16384, Math.max(1, Math.round(height * scale)));
+    const effScaleX = outW / width;
+    const effScaleY = outH / height;
+
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = outW;
+      canvas.height = outH;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        showToast('Could not create canvas context for PNG export');
+        return;
+      }
+      ctx.fillStyle = state.theme === 'dark' ? '#0f172a' : '#ffffff';
+      ctx.fillRect(0, 0, outW, outH);
+      ctx.drawImage(img, 0, 0, width * effScaleX, height * effScaleY);
+
+      const outName = d.filename.replace(/\.(mmd|md|markdown|txt)$/i, '') + '.png';
+      try {
+        canvas.toBlob(blob => {
+          if (!blob) {
+            showToast('PNG export was blocked (likely HTML labels / foreignObject). Use Export SVG or set htmlLabels: false.');
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = outName;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('PNG exported (2×)');
+        }, 'image/png');
+      } catch (err) {
+        const msg = err && err.name === 'SecurityError'
+          ? 'PNG export was blocked by canvas tainting (HTML labels / foreignObject). Use Export SVG or set htmlLabels: false.'
+          : 'PNG export failed. Use Export SVG instead.';
+        showToast(msg);
+      }
+    };
+    img.onerror = () => {
+      showToast('Could not rasterize SVG to PNG. Use Export SVG instead.');
+    };
+    img.src = dataUrl;
   });
 
   $('printBtn').addEventListener('click', () => window.print());

@@ -15,7 +15,9 @@ Features:
 - Drag-and-drop or file picker for local `.mmd`, `.txt`, `.md`, and `.markdown` files
 - Automatic extraction of fenced ```` ```mermaid ```` / `~~~mermaid` blocks from Markdown files (uses the nearest preceding heading as title, records `file:line`, groups diagrams by source file, and ignores nested or empty fences)
 - Prev / Next navigation buttons and `ArrowLeft`/`ArrowRight` or `[`/`]` shortcuts
-- Clean SVG export and printing
+- Clean SVG export, 2x PNG export, and printing
+
+> **Note on PNG export:** Some browsers treat Mermaid HTML labels (`<foreignObject>`) as cross-origin when rasterizing an SVG onto a `<canvas>`. If PNG export reports a canvas-tainting error, use **Export SVG** or switch Mermaid to SVG text labels (`flowchart: { htmlLabels: false }`).
 
 ## Mermaid runtime (offline-first)
 
