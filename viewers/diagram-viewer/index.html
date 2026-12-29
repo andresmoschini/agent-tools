@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diagramas de arquitectura y secuencia — invoice-reader</title>
+<style>
+  @page { size: A4 portrait; margin: 8mm; }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+    color: #1f2333;
+    background: #fff;
+  }
+
+  .hoja {
+    width: 194mm;
+    height: 281mm;
+    padding: 0 1mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    page-break-after: always;
+    break-after: page;
+    overflow: hidden;
+  }
+
+  .hoja:last-of-type {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  .hoja h2 {
+    font-size: 10.5pt;
+    font-weight: 600;
+    margin: 0 0 1.5mm 0;
+    padding-bottom: 1.5mm;
+    border-bottom: 0.4mm solid #c9cfe0;
+  }
+
+  .hoja h2 .tipo {
+    font-size: 8pt;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.4pt;
+    color: #6b7a99;
+    margin-right: 2mm;
+  }
+
+  .hoja .lienzo {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .hoja img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+  }
+
+  @media screen {
+    body { background: #eceef4; }
+    .hoja {
+      background: #fff;
+      margin: 8mm auto;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+      padding: 8mm 6mm;
+      width: 210mm;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <section class="hoja">
+    <h2><span class="tipo">Arquitectura</span>AWS — Serverless asíncrono (S3 + CloudFront + API Gateway + SQS + Lambda + DynamoDB)</h2>
+    <div class="lienzo">
+      <img src="arquitectura_e_infraestructura_aws_poc.svg" alt="Diagrama de arquitectura en AWS">
+    </div>
+  </section>
+
+  <section class="hoja">
+    <h2><span class="tipo">Arquitectura</span>Microsoft Azure — Static Web Apps + Functions + Queue Storage + Container Apps</h2>
+    <div class="lienzo">
+      <img src="arquitectura_e_infraestructura_azure_poc.svg" alt="Diagrama de arquitectura en Azure">
+    </div>
+  </section>
+
+  <section class="hoja">
+    <h2><span class="tipo">Arquitectura</span>Google Cloud — Firebase Hosting + Cloud Run + Pub/Sub + Cloud Storage + Firestore</h2>
+    <div class="lienzo">
+      <img src="arquitectura_e_infraestructura_gcp_poc.svg" alt="Diagrama de arquitectura en Google Cloud">
+    </div>
+  </section>
+
+  <section class="hoja">
+    <h2><span class="tipo">Arquitectura</span>Híbrida — Cloudflare Pages + AWS Serverless (costo $0)</h2>
+    <div class="lienzo">
+      <img src="arquitectura_h_brida_cloudflare_aws_poc.svg" alt="Diagrama de arquitectura híbrida Cloudflare y AWS">
+    </div>
+  </section>
+
+  <section class="hoja">
+    <h2><span class="tipo">Secuencia</span>AWS — del POST /jobs a la descarga del {job_id}.json</h2>
+    <div class="lienzo">
+      <img src="secuencia_aws.svg" alt="Diagrama de secuencia del flujo en AWS">
+    </div>
+  </section>
+
+  <section class="hoja">
+    <h2><span class="tipo">Secuencia</span>Microsoft Azure — del POST /api/jobs a la descarga del {job_id}.json</h2>
+    <div class="lienzo">
+      <img src="secuencia_azure.svg" alt="Diagrama de secuencia del flujo en Azure">
+    </div>
+  </section>
+
+  <section class="hoja">
+    <h2><span class="tipo">Secuencia</span>Google Cloud — del POST /jobs a la descarga del {job_id}.json</h2>
+    <div class="lienzo">
+      <img src="secuencia_gcp.svg" alt="Diagrama de secuencia del flujo en Google Cloud">
+    </div>
+  </section>
+
+  <section class="hoja">
+    <h2><span class="tipo">Secuencia</span>Híbrida Cloudflare + AWS — del POST /jobs a la descarga del {job_id}.json</h2>
+    <div class="lienzo">
+      <img src="secuencia_cloudflare_aws.svg" alt="Diagrama de secuencia del flujo híbrido Cloudflare y AWS">
+    </div>
+  </section>
+
+</body>
+</html>

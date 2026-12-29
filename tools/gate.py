@@ -1,0 +1,146 @@
+"""Minimal standard-library-only quality gate for agent-tools.
+
+Usage:
+    python -m tools.gate check [step...]
+
+Steps (canonical order):
+    syntax   Compile all Python files with py_compile (no syntax errors).
+    tests    Run unittest discovery under tests/.
+    skills   Verify SKILL.md frontmatter and relative ../../tools/ references.
+    secrets  Scan text files for obvious accidental credentials.
+"""
+
+from __future__ import annotations
+
+import py_compile
+import re
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+IGNORED_DIRS = {".git", "__pycache__", "node_modules", ".venv"}
+
+SECRET_PATTERNS = (
+    ("private_key", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")),
+    ("aws_access_key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+    ("github_token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{36,}\b")),
+    ("openai_key", re.compile(r"\bsk-[A-Za-z0-9]{20,}\b")),
+)
+
+TEXT_SUFFIXES = {".py", ".mjs", ".js", ".md", ".css", ".html", ".toml", ".json", ".txt"}
+
+
+def iter_files() -> list[Path]:
+    files: list[Path] = []
+    for path in ROOT.rglob("*"):
+        if not path.is_file():
+            continue
+        if any(part in IGNORED_DIRS for part in path.relative_to(ROOT).parts):
+            continue
+        files.append(path)
+    return sorted(files)
+
+
+def check_syntax() -> list[str]:
+    errors: list[str] = []
+    for path in iter_files():
+        if path.suffix != ".py":
+            continue
+        try:
+            py_compile.compile(str(path), doraise=True)
+        except py_compile.PyCompileError as exc:
+            errors.append(f"{path.relative_to(ROOT)}: {exc.msg}")
+    return errors
+
+
+def check_tests() -> list[str]:
+    tests_dir = ROOT / "tests"
+    if not tests_dir.is_dir():
+        return ["missing tests/ directory"]
+    suite = unittest.defaultTestLoader.discover(str(tests_dir))
+    runner = unittest.TextTestRunner(verbosity=1)
+    result = runner.run(suite)
+    if not result.wasSuccessful():
+        return [f"tests failed: {len(result.failures)} failures, {len(result.errors)} errors"]
+    return []
+
+
+def check_skills() -> list[str]:
+    errors: list[str] = []
+    skills_dir = ROOT / "skills"
+    if not skills_dir.is_dir():
+        return ["missing skills/ directory"]
+    ref_re = re.compile(r"\.\./\.\./tools/[A-Za-z0-9_./-]+")
+    for skill_md in sorted(skills_dir.glob("*/SKILL.md")):
+        rel = skill_md.relative_to(ROOT)
+        text = skill_md.read_text(encoding="utf-8")
+        if not text.startswith("---\n"):
+            errors.append(f"{rel}: missing YAML frontmatter")
+            continue
+        end = text.find("\n---", 4)
+        frontmatter = text[4:end] if end != -1 else ""
+        if "name:" not in frontmatter or "description:" not in frontmatter:
+            errors.append(f"{rel}: frontmatter must include name and description")
+        for match in ref_re.findall(text):
+            if match.endswith("..."):
+                continue
+            target = (skill_md.parent / match).resolve()
+            if not target.exists():
+                errors.append(f"{rel}: broken tool reference {match}")
+    return errors
+
+
+def check_secrets() -> list[str]:
+    errors: list[str] = []
+    for path in iter_files():
+        if path.suffix.lower() not in TEXT_SUFFIXES:
+            continue
+        if path == Path(__file__).resolve():
+            continue
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        rel = path.relative_to(ROOT)
+        for name, pattern in SECRET_PATTERNS:
+            if pattern.search(text):
+                errors.append(f"{rel}: matched secret pattern '{name}'")
+    return errors
+
+
+STEPS = {
+    "syntax": check_syntax,
+    "tests": check_tests,
+    "skills": check_skills,
+    "secrets": check_secrets,
+}
+
+
+def run_check(selected: list[str]) -> int:
+    unknown = [s for s in selected if s not in STEPS]
+    if unknown:
+        print(f"ERROR: unknown step(s): {', '.join(unknown)}", file=sys.stderr)
+        print(f"Available: {', '.join(STEPS)}", file=sys.stderr)
+        return 2
+
+    order = [name for name in STEPS if not selected or name in selected]
+    failed = False
+    for name in order:
+        errors = STEPS[name]()
+        if errors:
+            failed = True
+            print(f"[FAIL] {name}")
+            for err in errors:
+                print(f"  - {err}")
+        else:
+            print(f"[ OK ] {name}")
+    return 1 if failed else 0
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) < 2 or argv[1] != "check":
+        print("Usage: python -m tools.gate check [step...]", file=sys.stderr)
+        return 2
+    return run_check(argv[2:])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))
