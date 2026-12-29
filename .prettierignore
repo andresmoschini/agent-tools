@@ -1,0 +1,9 @@
+# Virtual environment managed by uv.
+.venv/
+
+# Lockfiles are owned by npm and uv; formatting them creates churn on every install.
+package-lock.json
+uv.lock
+
+# Cache owned by cspell.
+.cspellcache
