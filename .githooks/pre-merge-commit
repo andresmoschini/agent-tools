@@ -1,0 +1,14 @@
+#!/bin/sh
+#
+# Refuses a merge commit on a working branch so history stays linear.
+# `main` is exempt: reviewed branches may merge there.
+
+branch=$(git symbolic-ref --quiet --short HEAD || true)
+
+if [ "$branch" = "main" ]; then
+    exit 0
+fi
+
+echo "pre-merge-commit: refusing a merge commit on '${branch:-a detached HEAD}'." >&2
+echo "  Run 'git merge --abort' first, then rebase: 'git rebase <base>' (usually 'main')." >&2
+exit 1

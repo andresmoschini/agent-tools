@@ -10,7 +10,7 @@ from tools import gate
 
 class GateSmokeTests(unittest.TestCase):
     def test_root_has_required_files(self) -> None:
-        for name in ("README.md", "ROADMAP.md", "LICENSE", ".gitignore"):
+        for name in ("AGENTS.md", "CONTRIBUTING.md", "README.md", "ROADMAP.md", "LICENSE", ".gitignore"):
             self.assertTrue((gate.ROOT / name).is_file(), f"missing {name}")
 
     def test_skills_check_passes(self) -> None:

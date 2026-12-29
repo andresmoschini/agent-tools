@@ -1,0 +1,34 @@
+#!/bin/sh
+#
+# Refuses in-progress merge commits on working branches, then runs the whole quality gate before a
+# commit is created.
+#
+# It calls the same entry point CI calls (`python -m tools.gate check`), so what passes here passes
+# there.
+#
+# KNOWN LIMITATION: checks the working tree, not the staged snapshot.
+#
+# Installed by session hooks in .agents/hooks.json, .claude/settings.json, and
+# .opencode/plugins/install-git-hooks.js. Without a session, run:
+#   git config --local core.hooksPath .githooks
+
+merge_head=$(git rev-parse --git-path MERGE_HEAD)
+if [ -f "$merge_head" ]; then
+    branch=$(git symbolic-ref --quiet --short HEAD || true)
+    if [ "$branch" != "main" ]; then
+        echo "pre-commit: refusing a merge commit on '${branch:-a detached HEAD}'." >&2
+        echo "  Run 'git merge --abort' first, then rebase: 'git rebase <base>'." >&2
+        exit 1
+    fi
+fi
+
+if command -v python >/dev/null 2>&1; then
+    PYTHON=python
+elif command -v python3 >/dev/null 2>&1; then
+    PYTHON=python3
+else
+    echo "pre-commit: python was not found on PATH." >&2
+    exit 1
+fi
+
+exec "$PYTHON" -m tools.gate check

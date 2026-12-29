@@ -1,0 +1,48 @@
+#!/bin/sh
+#
+# Records which agent session produced the commit (when available), then validates the subject line
+# against Conventional Commits without requiring Node tooling.
+
+MSG_FILE="$1"
+
+[ -n "$MSG_FILE" ] && [ -f "$MSG_FILE" ] || exit 0
+
+UUID='[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]-[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]-[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]-[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]-[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]'
+OPENCODE='ses_?[A-Za-z0-9]*'
+
+case "$CLAUDE_CODE_SESSION_ID" in
+$UUID)
+    git interpret-trailers --in-place --if-exists doNothing \
+        --trailer "Claude-Resume: $CLAUDE_CODE_SESSION_ID" "$MSG_FILE"
+    ;;
+esac
+
+case "$AGENT_TOOLS_SESSION_ID" in
+$OPENCODE)
+    git interpret-trailers --in-place --if-exists doNothing \
+        --trailer "OpenCode-Session: $AGENT_TOOLS_SESSION_ID" "$MSG_FILE"
+    ;;
+esac
+
+case "$ANTIGRAVITY_CONVERSATION_ID" in
+$UUID)
+    git interpret-trailers --in-place --if-exists doNothing \
+        --trailer "Antigravity-Conversation: $ANTIGRAVITY_CONVERSATION_ID" "$MSG_FILE"
+    ;;
+esac
+
+# Validate first non-comment, non-empty line against Conventional Commits.
+subject=$(grep -v '^#' "$MSG_FILE" | sed '/^[[:space:]]*$/d' | head -n 1)
+case "$subject" in
+    Merge\ *|Revert\ *)
+        exit 0
+        ;;
+esac
+
+if ! printf '%s\n' "$subject" | grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9._/-]+\))?!?: .+'; then
+    echo "commit-msg: subject must follow Conventional Commits." >&2
+    echo "  Got:      $subject" >&2
+    echo "  Expected: <type>(<optional-scope>): <description>" >&2
+    echo "  Types:    feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert" >&2
+    exit 1
+fi

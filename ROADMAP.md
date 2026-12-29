@@ -11,6 +11,7 @@ Planned evolution for `agent-tools`, organized by track.
 - [ ] **Manage `mermaid` as a pinned `npm` dependency (high priority)** instead of searching sibling projects in `tools/md2epub/md2epub.py` (`_find_mermaid_js`) and `tools/md2print/md2print.py` (`find_mermaid_js`). Both currently hardcode fallback paths to `projects\invoice-reader\node_modules\...`, `monospace-studio\node_modules\...`, and `monospace-drafts\node_modules\...`, coupling runtime behavior and Mermaid version to unrelated repos and duplicating lookup logic. Add a `package.json` + `package-lock.json` in `agent-tools` with `mermaid` pinned to an exact version, and resolve `mermaid.min.js` directly from the repo's own `node_modules/` (via a shared helper, or auto-downloaded/checked by setup).
 - [ ] **Externalize personal defaults** in `tools/md2print/md2print.py` (`DEFAULT_PRINTER = "Xerox Phaser 3020"`) into an optional local config file (e.g. `~/.md2print.toml`) or OS default printer.
 - [ ] **Clean up local username paths** in `docs/guia-exportar-e-imprimir-markdown.md`.
+- [ ] **Translate legacy Spanish docs and UI strings** to American English (`docs/guia-exportar-e-imprimir-markdown.md`, `viewers/`, `tools/md2epub/send_to_kindle.py` user-facing messages, `viewers/mermaid-viewer/README.md`) to match the repository language rule in `AGENTS.md`.
 
 ## 2. Viewers: generalization & new features
 
