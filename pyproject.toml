@@ -10,11 +10,11 @@ dependencies = []
 [project.optional-dependencies]
 epub = [
     "ebooklib==0.20",
-    "markdown==3.10.2",
+    "markdown==3.11.4",
 ]
 print = [
-    "markdown-it-py==4.0.0",
-    "pygments==2.19.2",
+    "markdown-it-py==4.4.0",
+    "pygments==2.21.1",
     "PyMuPDF==1.27.2.2",
 ]
 
@@ -23,10 +23,10 @@ package = false
 
 [dependency-groups]
 dev = [
-    "mypy==2.4.1",
+    "mypy==2.5.0",
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
-    "ruff==0.17.6",
+    "ruff==0.17.8",
 ]
 
 [tool.ruff]
