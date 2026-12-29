@@ -5,13 +5,16 @@ until resolved).
 
 ## Prerequisites
 
-- **Python** 3.12+ (currently tested on 3.13) for `tools/gate.py` and the Python CLIs.
+- **Python** 3.12+ (pinned to `3.13` in `.python-version`) for `tools/gate.py` and the Python CLIs.
 - **Git** with POSIX `sh` support for `.githooks/`.
 - Optional (only for specific tools):
-  - `ebooklib` and `markdown` for `tools/md2epub/`
-  - `markdown-it-py`, `pygments`, `PyMuPDF`, and headless Chrome/Edge (plus `SumatraPDF` on Windows)
-    for `tools/md2print/`
-  - Node.js (planned for pinned `mermaid` dependency; see `ROADMAP.md`)
+  - **`uv`** to install optional Python extras declared in `pyproject.toml` and locked in `uv.lock`:
+    - `epub`: `ebooklib` and `markdown` for `tools/md2epub/`
+    - `print`: `markdown-it-py`, `pygments`, and `PyMuPDF` for `tools/md2print/` (and Mermaid PNG
+      rendering in `tools/md2epub/`)
+  - **Node.js** 22.12+ (pinned to `24` in `.nvmrc`) and `npm` to install the pinned `mermaid`
+    bundle (`package.json` + `package-lock.json`).
+  - Headless Chrome/Edge (plus `SumatraPDF` on Windows for `--print` / `--open`).
 
 ## Setup
 
@@ -21,6 +24,22 @@ do this automatically when starting an agent session):
 ```sh
 git config --local core.hooksPath .githooks
 ```
+
+The quality gate (`tools/gate.py`) requires zero external packages. To install optional tool
+dependencies from the lockfiles:
+
+```sh
+# Install Python extras (pick epub, print, or --all-extras)
+uv sync --locked --extra epub
+uv sync --locked --extra print
+uv sync --locked --all-extras
+
+# Install the pinned mermaid.min.js bundle for offline diagram rendering
+npm ci
+```
+
+Without `uv`, you can install an extra directly with `pip` (for example,
+`pip install ".[epub]"` or `pip install ".[print]"`).
 
 ## The quality gate
 
