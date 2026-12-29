@@ -17,7 +17,7 @@ viewers/
   diagram-viewer/        # Standalone SVG diagram viewer (+ printable A4 sheet)
   mermaid-viewer/        # Standalone Mermaid diagram viewer (+ .mmd sync script)
 docs/
-  guia-exportar-e-imprimir-markdown.md
+  markdown-export-and-print-guide.md
 tests/
   test_gate.py           # Minimal unit tests (stdlib unittest)
 ```
