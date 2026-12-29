@@ -15,7 +15,7 @@ epub = [
 print = [
     "markdown-it-py==4.4.0",
     "pygments==2.21.1",
-    "PyMuPDF==1.27.2.2",
+    "PyMuPDF==2.3",
 ]
 
 [tool.uv]
