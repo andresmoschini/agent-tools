@@ -23,10 +23,11 @@ When the skill is symlinked/junctioned from `agent-tools/skills/markdown-to-prin
 | ---- | ------- | ------------ |
 | `OUTPUT.pdf` | `<stem>.2up.pdf` (or `%TEMP%\md2print\` with `--print`) | Optional explicit output path. |
 | `--nup {1,2}` | `2` | `2` imposes two portrait pages side-by-side onto each landscape sheet. |
-| `--paper {a4,letter}` | `a4` | Matches Typora's A4 PDFs (210×297 mm). |
+| `--paper {a4,letter}` | `a4` (or `~/.md2print.toml` / `MD2PRINT_PAPER`) | Physical paper size (A4 = 210×297 mm). |
 | `--font-size PX` | `17` | Base CSS font size on each logical A4 page before 2-up scaling (headings keep compact visual size). |
 | `--print` | off | Sends directly to the printer silently via `SumatraPDF.exe` using `TEMP` unless an output path is given. |
-| `--printer NAME` | `Xerox Phaser 3020` | Target Windows printer name. |
+| `--printer NAME` | OS default (or `~/.md2print.toml` / `MD2PRINT_PRINTER`) | Target printer name; uses SumatraPDF `-print-to-default` when unset. |
+| `--config PATH` | `~/.md2print.toml` | Optional TOML config file supporting `printer` and `paper` keys. |
 | `--pages SPEC` | all | SumatraPDF page range or `odd` / `even` (handy for manual duplex on simplex printers). |
 | `--copies N` | `1` | Copy count when printing. |
 | `--print-rotate {auto,none}` | `auto` | For 2-up `--print`, `auto` sends a true-Portrait pre-rotated temp PDF (`/Rotate 0`, 90° CCW) so Windows drivers stuck in Portrait print full-size across the sheet instead of shrinking sideways. The saved PDF stays upright landscape for screen reading. |
@@ -40,17 +41,20 @@ When the skill is symlinked/junctioned from `agent-tools/skills/markdown-to-prin
 
 ## Defaults and gotchas
 
-- **Do not clutter draft repos.** `monospace-drafts/.gitignore` does not ignore `*.pdf`. Pass
-  `--temp` when only previewing (`--open`); `--print` already defaults to `%TEMP%\md2print\`.
-- **Printer paper mismatch.** The `Xerox Phaser 3020` Windows driver defaults to `Letter` while
-  existing Typora exports are `A4`. `--print` explicitly sends `paper=A4,portrait,shrink` with a
-  pre-rotated 2-up PDF by default (`--print-rotate auto`, or `paper=A4,landscape,shrink` with
-  `--print-rotate none`) so pages never clip; pass `--paper letter` if the tray holds Letter paper.
-- **Simplex printer.** `Xerox Phaser 3020` is single-sided. For manual duplex, run with
-  `--pages odd`, flip the stack, then run with `--pages even`.
+- **Do not clutter Git repos.** Pass `--temp` when only previewing (`--open`) in repositories
+  that do not ignore `*.pdf`; `--print` already defaults to `%TEMP%\md2print\`.
+- **Printer configuration.** Precedence is CLI flags (`--printer`, `--paper`) > environment
+  variables (`MD2PRINT_PRINTER`, `MD2PRINT_PAPER`) > `~/.md2print.toml` > defaults (`paper = "a4"`,
+  OS default printer via `-print-to-default`).
+- **Printer paper mismatch.** Some Windows printer drivers default to `Letter` while documents are
+  formatted for `A4`. `--print` explicitly sends `paper=A4,portrait,shrink` with a pre-rotated 2-up
+  PDF by default (`--print-rotate auto`, or `paper=A4,landscape,shrink` with `--print-rotate none`)
+  so pages never clip; pass `--paper letter` if the tray holds Letter paper.
+- **Manual duplex on simplex printers.** Run with `--pages odd`, flip the stack, then run with
+  `--pages even`.
 - **Local fonts & Mermaid.** Reuses Typora's `Open Sans` `.woff2` files from
-  `%APPDATA%\Typora\themes\github\` and local `mermaid.min.js` (override with
-  `MD2PRINT_MERMAID_JS`) with graceful fallbacks when absent.
+  `%APPDATA%\Typora\themes\github\` when present, and resolves `mermaid.min.js` from
+  `MD2EPUB_MERMAID_JS` / `MD2PRINT_MERMAID_JS` or this repo's `node_modules/mermaid/dist/mermaid.min.js`.
 - **Wide ASCII diagrams.** Box-drawing `<pre>` blocks auto-shrink down to `6.4px` instead of
   wrapping so terminal diagrams keep their exact alignment.
 - **Monochrome friendly.** Light gray headers/code shading and dark `#1f2328` text preserve contrast
