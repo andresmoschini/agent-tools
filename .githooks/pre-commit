@@ -1,10 +1,11 @@
 #!/bin/sh
 #
-# Refuses in-progress merge commits on working branches, then runs the whole quality gate before a
+# Refuses in-progress merge commits on working branches (Git skips `pre-merge-commit` when a merge
+# stops for conflict resolution or uses `--no-commit`), then runs the whole quality gate before a
 # commit is created.
 #
-# It calls the same entry point CI calls (`python -m tools.gate check`), so what passes here passes
-# there.
+# It calls the same entry point CI calls (`uv run --locked python -m tools.gate check`), so what
+# passes here passes there.
 #
 # KNOWN LIMITATION: checks the working tree, not the staged snapshot.
 #
@@ -17,18 +18,15 @@ if [ -f "$merge_head" ]; then
     branch=$(git symbolic-ref --quiet --short HEAD || true)
     if [ "$branch" != "main" ]; then
         echo "pre-commit: refusing a merge commit on '${branch:-a detached HEAD}'." >&2
-        echo "  Run 'git merge --abort' first, then rebase: 'git rebase <base>'." >&2
+        echo "  Run 'git merge --abort' first, then rebase: 'git rebase <base>' (usually 'main')." >&2
         exit 1
     fi
 fi
 
-if command -v python >/dev/null 2>&1; then
-    PYTHON=python
-elif command -v python3 >/dev/null 2>&1; then
-    PYTHON=python3
-else
-    echo "pre-commit: python was not found on PATH." >&2
+if ! command -v uv >/dev/null 2>&1; then
+    echo "pre-commit: uv was not found on PATH." >&2
+    echo "  A graphical git client may not share the PATH your shell has." >&2
     exit 1
 fi
 
-exec "$PYTHON" -m tools.gate check
+exec uv run --locked python -m tools.gate check
