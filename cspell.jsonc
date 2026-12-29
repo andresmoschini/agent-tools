@@ -15,10 +15,6 @@
     "uv.lock",
     // The dictionary itself: spell checking a list of domain words is circular.
     "project-words.txt",
-    // Legacy Spanish CLIs tracked for translation under ROADMAP.md Track 1.
-    "tools/md2epub/check_credential.py",
-    "tools/md2epub/md2epub.py",
-    "tools/md2epub/send_to_kindle.py",
   ],
 
   // Python string literals contain escape sequences such as "\n" that would otherwise merge with

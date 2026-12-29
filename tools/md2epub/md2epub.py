@@ -41,14 +41,14 @@ try:
     from ebooklib import epub
 except ImportError:
     sys.exit(
-        "md2epub: falta ebooklib. Instalalo con: pip install ebooklib markdown\n"
-        "(En Windows puede hacer falta: pip install --user ebooklib markdown)"
+        "md2epub: missing ebooklib. Install it with: pip install ebooklib markdown\n"
+        "(On Windows you may need: pip install --user ebooklib markdown)"
     )
 
 try:
     from markdown import Markdown
 except ImportError:
-    sys.exit("md2epub: falta markdown. Instalalo con: pip install markdown")
+    sys.exit("md2epub: missing markdown. Install it with: pip install markdown")
 
 
 # --- Configuration --------------------------------------------------------------------------------
@@ -67,6 +67,7 @@ FOLD_FILENAMES = True
 #: up on the page rather than in a log. `resolve` is a deliberately small table: an unlisted language
 #: falls back to English rather than to a language nobody asked for, and adding a language is one
 #: line here rather than a new keyword.
+# cspell:ignore Prefacio Prefácio Préface Vorwort Prefazione Prefaci
 PREFACE_TITLES = {
     "es": "Prefacio",
     "en": "Preface",
@@ -105,7 +106,7 @@ def slug(text: str) -> str:
     plain = re.sub(r"<[^>]+>", "", text)
     plain = fold(plain).lower()
     plain = re.sub(r"[^a-z0-9]+", "-", plain)
-    return plain.strip("-") or "seccion"
+    return plain.strip("-") or "section"
 
 
 def read_markdown(path: Path) -> str:
@@ -206,7 +207,7 @@ def split_chapters(
 #: Prose with code in it. The two decisions that matter: `pre` wraps rather than scrolls, because a
 #: reader on a phone has no horizontal scroll worth having, and `white-space: pre-wrap` keeps the
 #: terminal drawings and diffs intact instead of reflowing them into nonsense. `word-wrap` is the
-#: older spelling and is kept for the readers that honour it instead of `overflow-wrap`.
+#: older spelling and is kept for the readers that honor it instead of `overflow-wrap`.
 STYLESHEET = """
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -290,7 +291,7 @@ def stylesheet() -> epub.EpubItem:
 
     **A plain `EpubItem` rather than `EpubCss`.** `EpubCss` was removed in ebooklib 0.20, and it was
     never more than a filename, a media type and a body — which is what an `EpubItem` is. The media
-    type has to be `text/css` or a reader that honours the link will ignore the file.
+    type has to be `text/css` or a reader that honors the link will ignore the file.
     """
     return epub.EpubItem(
         uid="style",
@@ -464,13 +465,13 @@ def _render_mermaid_blocks_to_png(
     browser = _find_browser()
     mermaid_js = _find_mermaid_js()
     if browser is None:
-        return [None] * len(sources), [(0, "no se encontró Chrome ni Edge")]
+        return [None] * len(sources), [(0, "Chrome or Edge not found")]
     if mermaid_js is None:
-        return [None] * len(sources), [(0, "no se encontró mermaid.min.js local")]
+        return [None] * len(sources), [(0, "local mermaid.min.js not found")]
     try:
         import fitz  # type: ignore[import-not-found]
     except ImportError:
-        return [None] * len(sources), [(0, "falta PyMuPDF (fitz)")]
+        return [None] * len(sources), [(0, "missing PyMuPDF (fitz)")]
 
     pages_html = "\n".join(
         f'<section class="mmd-page"><div class="md2epub-mermaid">{src}</div></section>'
@@ -536,7 +537,7 @@ window.addEventListener('DOMContentLoaded', async () => {{
         svgEl.style.height = 'auto';
       }}
     }} catch (err) {{
-      const raw = (err && (err.message || err.str || String(err))) || 'error desconocido';
+      const raw = (err && (err.message || err.str || String(err))) || 'unknown error';
       const msg = raw.replace(/\\s+/g, ' ').trim().slice(0, 260);
       el.textContent = '{MERMAID_FAIL_TOKEN}:' + msg;
     }}
@@ -568,13 +569,13 @@ window.addEventListener('DOMContentLoaded', async () => {{
             cmd, capture_output=True, text=True, encoding="utf-8", errors="replace"
         )
         if res.returncode != 0 or not pdf_path.is_file() or pdf_path.stat().st_size == 0:
-            return [None] * len(sources), [(0, "Chrome headless no generó el PDF de diagramas")]
+            return [None] * len(sources), [(0, "headless Chrome failed to generate diagram PDF")]
         pdf = fitz.open(pdf_path)
         if len(pdf) < len(sources):
             count = len(pdf)
             pdf.close()
             return [None] * len(sources), [
-                (0, f"el PDF tiene {count} páginas para {len(sources)} diagramas")
+                (0, f"PDF has {count} pages for {len(sources)} diagrams")
             ]
         out: list[bytes | None] = []
         errors: list[tuple[int, str]] = []
@@ -583,7 +584,7 @@ window.addEventListener('DOMContentLoaded', async () => {{
             text = " ".join(page.get_text().split())
             if MERMAID_FAIL_TOKEN in text:
                 _, _, detail = text.partition(f"{MERMAID_FAIL_TOKEN}:")
-                errors.append((idx + 1, detail.strip() or "error de sintaxis Mermaid"))
+                errors.append((idx + 1, detail.strip() or "Mermaid syntax error"))
                 out.append(None)
             else:
                 out.append(_crop_grayscale_png(page, max_px=max_px))
@@ -618,7 +619,7 @@ def replace_mermaid_blocks(
             images.append((file_name, png_bytes))
             parts.append(
                 f'<p class="mermaid-wrap">'
-                f'<img class="mermaid-diagram" src="../{file_name}" alt="Diagrama Mermaid {idx}" />'
+                f'<img class="mermaid-diagram" src="../{file_name}" alt="Mermaid diagram {idx}" />'
                 f"</p>"
             )
         else:
@@ -649,8 +650,8 @@ def build(
 
     if not chapters:
         raise SystemExit(
-            f"md2epub: {source} no tiene ninguna sección de nivel 2, así que no hay libro.\n"
-            f"           Un libro necesita por lo menos un encabezado que se pueda usar de capítulo."
+            f"md2epub: {source} has no level-2 sections, so there is no book to build.\n"
+            f"           A book needs at least one heading that can be used as a chapter."
         )
 
     book = epub.EpubBook()
@@ -687,7 +688,7 @@ def build(
         items.append(item)
 
     # **Both a navigation document and an NCX.** `EpubNav` is the EPUB 3 form and a reader that
-    # honours only EPUB 2 ignores it; the NCX is the EPUB 2 form and every reader still reads it.
+    # honors only EPUB 2 ignores it; the NCX is the EPUB 2 form and every reader still reads it.
     # Publishing one leaves a real class of device with no contents at all.
     #
     # A toc entry is an *item*, not a tuple of `(text, item, anchor)`. A tuple looks like it works —
@@ -736,8 +737,8 @@ def add_cover(book: epub.EpubBook, cover: Path) -> None:
     suffix = cover.suffix.lower()
     if suffix not in media_types:
         raise SystemExit(
-            f"md2epub: portada {cover.name} es {suffix or 'sin extensión'}, que no es un formato "
-            f"de imagen que un lector vaya a mostrar. Usá .png o .jpg."
+            f"md2epub: cover {cover.name} has {suffix or 'no extension'}, which is not an image "
+            f"format a reader will display. Use .png or .jpg."
         )
     # **`set_cover`, and `create_page=False`.**
     #
@@ -784,15 +785,15 @@ def verify(destination: Path, source: Path | None = None, cover: bool = False) -
     try:
         archive = zipfile.ZipFile(destination)
     except zipfile.BadZipFile as error:
-        return [f"no es un zip legible: {error}"]
+        return [f"not a readable zip file: {error}"]
 
     if archive.testzip() is not None:
-        problems.append("el zip está dañado")
+        problems.append("the zip archive is corrupted")
 
     names = set(archive.namelist())
     opf_name = next((n for n in names if n.endswith(".opf")), None)
     if opf_name is None:
-        return [*problems, "no tiene content.opf: no es un epub"]
+        return [*problems, "missing content.opf: not a valid epub"]
 
     opf = archive.read(opf_name).decode("utf-8", errors="replace")
     root = opf_name.rsplit("/", 1)[0]
@@ -801,26 +802,26 @@ def verify(destination: Path, source: Path | None = None, cover: bool = False) -
         if href.startswith(("http:", "https:", "#")):
             continue
         if f"{root}/{href}" not in names:
-            problems.append(f"el manifiesto nombra {href} y el paquete no lo tiene")
+            problems.append(f"manifest references {href} but the package does not contain it")
 
     # The stylesheet, per chapter.
     expected_href = "../" + STYLESHEET_PATH
     chapters = sorted(n for n in names if n.startswith(f"{root}/text/") and n.endswith(".xhtml"))
     if not chapters:
-        problems.append("no tiene capítulos")
+        problems.append("book has no chapters")
     for chapter in chapters:
         body = archive.read(chapter).decode("utf-8", errors="replace")
         if expected_href not in body:
-            problems.append(f"{chapter} no declara la hoja de estilo con una ruta que exista")
+            problems.append(f"{chapter} does not declare the stylesheet with an existing path")
     # The stylesheet has to be in the package *and* in the manifest. A file in the zip that the
     # manifest does not list is invisible to a reader — it is dead weight the package happens to
     # carry — so checking only the zip would call that healthy.
     if f"{root}/{STYLESHEET_PATH}" not in names:
-        problems.append(f"la hoja de estilo {STYLESHEET_PATH} no está en el paquete")
+        problems.append(f"stylesheet {STYLESHEET_PATH} is missing from the package")
     elif STYLESHEET_PATH not in opf:
         problems.append(
-            f"la hoja de estilo {STYLESHEET_PATH} está en el paquete pero el manifiesto no la "
-            f"nombra, así que un lector no la va a leer"
+            f"stylesheet {STYLESHEET_PATH} is in the package but not listed in the manifest, "
+            f"so a reader will ignore it"
         )
 
     # The navigation names every chapter.
@@ -829,7 +830,7 @@ def verify(destination: Path, source: Path | None = None, cover: bool = False) -
         nav = archive.read(nav_name).decode("utf-8", errors="replace")
         for chapter in chapters:
             if chapter.rsplit("/", 1)[-1] not in nav:
-                problems.append(f"la navegación no nombra {chapter}")
+                problems.append(f"navigation does not list {chapter}")
 
     # Fences survived. A document with no fences is not a document that lost them, so the source is
     # consulted before complaining — otherwise the check fires on every prose-only document and
@@ -851,9 +852,9 @@ def verify(destination: Path, source: Path | None = None, cover: bool = False) -
         body = archive.read(c).decode("utf-8", errors="replace")
         for rel in re.findall(r'src="\.\./(images/mermaid-\d+\.png)"', body):
             if f"{root}/{rel}" not in names:
-                problems.append(f"{c} referencia {rel} y no está en el paquete")
+                problems.append(f"{c} references {rel} which is missing from the package")
             elif rel not in opf:
-                problems.append(f"{rel} está en el paquete pero el manifiesto no la nombra")
+                problems.append(f"{rel} is in the package but not listed in the manifest")
     preserved_blocks = fences + mermaid_imgs_in_chapters
     # The cover. `set_cover` publishes the image, names it in the manifest, marks it
     # `properties="cover-image"` and writes `<meta name="cover" content="cover-img">`; a reader or a
@@ -864,27 +865,27 @@ def verify(destination: Path, source: Path | None = None, cover: bool = False) -
         named = "images/cover" in opf
         declared = "cover-image" in opf
         if not image:
-            problems.append("se pasó una portada y no está en el paquete")
+            problems.append("a cover was provided but is missing from the package")
         elif not named:
             problems.append(
-                "la portada está en el paquete pero el manifiesto no la nombra, así que un lector "
-                "no la va a ver"
+                "the cover is in the package but not listed in the manifest, so a reader will not "
+                "display it"
             )
         elif not declared:
             problems.append(
-                "la portada está en el manifiesto pero no está declarada con properties="
-                '"cover-image", que es como una biblioteca la encuentra'
+                "the cover is in the manifest but not declared with properties="
+                '"cover-image", which is how a library finds it'
             )
 
     if expected and preserved_blocks == 0:
         problems.append(
-            f"el origen tiene {expected} cercas de código y el libro no tiene ningún <pre>: "
-            f"los bloques con ``` se perdieron"
+            f"source has {expected} code fences and the book has no <pre> blocks: "
+            f"fenced code blocks were lost"
         )
     elif expected and preserved_blocks < expected // 2:
         problems.append(
-            f"el origen tiene {expected} cercas de código y el libro conserva {preserved_blocks}: "
-            f"se perdieron bloques"
+            f"source has {expected} code fences and the book kept {preserved_blocks}: "
+            f"some blocks were lost"
         )
 
     return problems
@@ -898,7 +899,7 @@ def deep_verify(destination: Path) -> list[str]:
     nothing here modifies the book.
     """
     if not shutil.which("ebook-convert"):
-        return ["--deep pide Calibre (ebook-convert) y no está en el PATH"]
+        return ["--deep requires Calibre (ebook-convert) and it is not on PATH"]
 
     with tempfile.TemporaryDirectory() as scratch:
         probe = Path(scratch) / "probe.txt"
@@ -909,7 +910,7 @@ def deep_verify(destination: Path) -> list[str]:
             errors="replace",
         )
         if completed.returncode != 0:
-            return [f"Calibre no pudo convertirlo: {completed.stderr.strip()[:400]}"]
+            return [f"Calibre could not convert it: {completed.stderr.strip()[:400]}"]
 
         notes = completed.stdout + completed.stderr
         found = [
@@ -941,50 +942,50 @@ def main() -> int:
 
     parser = argparse.ArgumentParser(
         prog="md2epub",
-        description="Convierte Markdown en un epub 3 con navegación, hoja de estilo y código intacto.",
+        description="Convert Markdown into an EPUB 3 book with navigation, stylesheet, and intact code.",
     )
-    parser.add_argument("source", type=Path, help="el .md de entrada")
+    parser.add_argument("source", type=Path, help="input .md file")
     parser.add_argument(
         "destination",
         type=Path,
         nargs="?",
-        help="el .epub de salida (por defecto, junto al origen)",
+        help="output .epub file (default: alongside the source file)",
     )
-    parser.add_argument("--title", help="título del libro (por defecto, el primer # del documento)")
-    parser.add_argument("--author", default="", help="autoría, para los metadatos del libro")
+    parser.add_argument("--title", help="book title (default: first # heading in the document)")
+    parser.add_argument("--author", default="", help="author metadata for the book")
     parser.add_argument(
         "--lang",
         "--language",
         default="en",
         dest="language",
-        help="código de idioma: es, en, pt… (por defecto: en)",
+        help="language code: es, en, pt... (default: en)",
     )
-    parser.add_argument("--cover", type=Path, help="una imagen .png o .jpg para la portada")
-    parser.add_argument("--description", help="descripción para las tiendas de libros")
+    parser.add_argument("--cover", type=Path, help="a .png or .jpg image for the cover")
+    parser.add_argument("--description", help="description metadata for bookstores and readers")
     parser.add_argument(
-        "--verify", action="store_true", help="abre el epub y reporta lo que encuentra mal"
+        "--verify", action="store_true", help="open the epub and report any issues found"
     )
     parser.add_argument(
         "--deep",
         action="store_true",
-        help="además de --verify, renderiza con Calibre y busca problemas",
+        help="in addition to --verify, render through Calibre and check for issues",
     )
     parser.add_argument(
         "--no-mermaid",
         action="store_true",
-        help="deja los bloques ```mermaid como código crudo sin renderizar a PNG",
+        help="keep ```mermaid blocks as raw code instead of rendering them to PNG",
     )
     parser.add_argument(
         "--mermaid-max-px",
         type=int,
         default=DEFAULT_MERMAID_MAX_PX,
-        help=f"lado mayor máximo en px para diagramas Mermaid (por defecto: {DEFAULT_MERMAID_MAX_PX})",
+        help=f"maximum long edge in px for Mermaid diagrams (default: {DEFAULT_MERMAID_MAX_PX})",
     )
     arguments = parser.parse_args()
 
     source: Path = arguments.source
     if not source.exists():
-        return _fail(f"{source} no existe")
+        return _fail(f"{source} does not exist")
 
     destination: Path = arguments.destination or source.with_suffix(".epub")
 
@@ -1009,15 +1010,15 @@ def main() -> int:
     except Exception as error:
         return _fail(f"{type(error).__name__}: {error}")
 
-    print(f"{destination} — {report['chapters']} capítulos, {report['bytes']:,} bytes")
-    print(f"  título   : {title}")
-    print(f"  idioma   : {arguments.language}")
+    print(f"{destination} — {report['chapters']} chapters, {report['bytes']:,} bytes")
+    print(f"  title    : {title}")
+    print(f"  language : {arguments.language}")
     if report["mermaid_total"]:
         print(
-            f"  mermaid  : {report['mermaid_rendered']}/{report['mermaid_total']} renderizados a PNG"
+            f"  mermaid  : {report['mermaid_rendered']}/{report['mermaid_total']} rendered to PNG"
         )
         for idx, reason in report.get("mermaid_errors", []):
-            label = f"diagrama {idx}" if idx else "general"
+            label = f"diagram {idx}" if idx else "general"
             print(f"    ! {label}: {reason}")
     for heading in report["titles"]:
         print(f"    · {heading}")
@@ -1031,11 +1032,11 @@ def main() -> int:
             problems += deep_verify(destination)
         print()
         if problems:
-            print("Problemas encontrados:")
+            print("Issues found:")
             for problem in problems:
                 print(f"  ! {problem}")
             return 1
-        print("Verificación: sin problemas.")
+        print("Verification: no issues found.")
     return 0
 
 

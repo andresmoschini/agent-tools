@@ -2,9 +2,14 @@ addopts
 Andrés
 blockquotes
 cacheinfo
+Cascadia
 charrefs
+colorspace
+Consolas
+CREAT
 ebooklib
 epub
+esmtp
 extensionless
 fitz
 frontmatter
@@ -17,6 +22,7 @@ junctioned
 llms
 LOCALAPPDATA
 lockfiles
+Menlo
 middot
 mindmap
 minversion
@@ -26,8 +32,11 @@ nvmrc
 oneup
 opencode
 orelse
+pixmap
 prerotated
+rasterizes
 rasterizing
+samp
 sarr
 Segoe
 startfile
@@ -36,7 +45,9 @@ strikethrough
 stripall
 stylesheet
 testpaths
+tobytes
 topbar
 Typora
 USERPROFILE
+WRONLY
 xtask

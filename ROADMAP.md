@@ -33,10 +33,10 @@ Planned evolution for `agent-tools`, organized by track.
 - [x] **Clean up local username paths** in `viewers/mermaid-viewer/README.md` and
       `docs/markdown-export-and-print-guide.md` (formerly
       `docs/guia-exportar-e-imprimir-markdown.md`).
-- [ ] **Translate legacy Spanish docs and UI strings** to American English
-      (`tools/md2epub/send_to_kindle.py` user-facing messages remaining) to match the repository
-      language rule in `AGENTS.md` (`docs/markdown-export-and-print-guide.md`, `viewers/`, and
-      `viewers/mermaid-viewer/README.md` done).
+- [x] **Translate legacy Spanish docs and UI strings** to American English to match the repository
+      language rule in `AGENTS.md` (`docs/markdown-export-and-print-guide.md`, `viewers/`,
+      `viewers/mermaid-viewer/README.md`, and `tools/md2epub/` CLIs all translated and removed from
+      `cspell.jsonc`'s ignore list).
 
 ## 2. Viewers: generalization & new features
 

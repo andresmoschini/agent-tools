@@ -1,4 +1,4 @@
-<!-- cspell:ignore sobre esta traduccin Prefacio Prefácio Préface pssword pudo -->
+<!-- cspell:ignore sobre esta traduccin Prefacio Prefácio Préface pssword -->
 
 # Troubleshooting: the book opens but looks wrong
 
@@ -130,9 +130,9 @@ deliberate: the variable name is what the error message tells you to set, whiche
 
 ## The config file cannot be read
 
-`no se pudo leer: ...` is TOML's own parse error with a line and column. The usual cause is a string
-left unclosed. The file has to be TOML, not INI: `key = "value"` with quotes, and no `:` instead of
-`=`.
+`could not be read: ...` is TOML's own parse error with a line and column. The usual cause is a
+string left unclosed. The file has to be TOML, not INI: `key = "value"` with quotes, and no `:`
+instead of `=`.
 
 ## The send succeeded, but the book never arrived
 
@@ -188,7 +188,7 @@ that wants 465 is the second most common misconfiguration after the password.
 
 `--write-config` writes placeholder values so the file is readable before it is filled in. If you
 run the first send without editing, the report would otherwise look like a success and quietly mail
-a book to `tu@gmail.com`. Those three values are refused by name until they are real.
+a book to `you@gmail.com`. Those three values are refused by name until they are real.
 
 ## Is the password safe in the file?
 
