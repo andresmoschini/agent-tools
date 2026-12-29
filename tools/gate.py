@@ -4,7 +4,7 @@ Usage:
     python -m tools.gate check [step...]
 
 Steps (canonical order):
-    syntax   Compile all Python files with py_compile (no syntax errors).
+    syntax   Compile all Python files in memory (no syntax errors).
     tests    Run unittest discovery under tests/.
     skills   Verify SKILL.md frontmatter and relative ../../tools/ references.
     secrets  Scan text files for obvious accidental credentials.
@@ -12,7 +12,6 @@ Steps (canonical order):
 
 from __future__ import annotations
 
-import py_compile
 import re
 import sys
 import unittest
@@ -47,10 +46,12 @@ def check_syntax(root: Path = ROOT) -> list[str]:
     for path in iter_files(root):
         if path.suffix != ".py":
             continue
+        rel = path.relative_to(root)
         try:
-            py_compile.compile(str(path), doraise=True)
-        except py_compile.PyCompileError as exc:
-            errors.append(f"{path.relative_to(root)}: {exc.msg}")
+            source = path.read_text(encoding="utf-8")
+            compile(source, str(rel), "exec")
+        except (SyntaxError, UnicodeDecodeError) as exc:
+            errors.append(f"{rel}: {exc}")
     return errors
 
 
